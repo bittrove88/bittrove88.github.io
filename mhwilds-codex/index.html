@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="モンスターハンターワイルズ（Nintendo Switch 2版）個人攻略＆装備コレクション帳。所有・目標装備、必要素材逆算、弱点・部位破壊を片手で即参照。">
+  <meta name="theme-color" content="#131314">
+  <title>禁足地ギルド・コーデックス | MHワイルズ Switch 2 攻略帳</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="manifest" href="./manifest.json">
+  <script>
+    /* 0ms FOUC prevention: sync theme to <html> before CSS loads */
+    (function(){
+      try {
+        var t = localStorage.getItem('mhwilds_sw2_guide::theme');
+        if (!t) {
+          var raw = localStorage.getItem('mhwilds_sw2_guide::state');
+          if (raw) { t = JSON.parse(raw)?.settings?.theme; }
+        }
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.dataset.theme = t;
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.content = t === 'light' ? '#F4F1EA' : '#131314';
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
+</head>
+<body>
+  <!-- file:// protocol self-contained guard (zero external dependencies) -->
+  <div id="file-protocol-guard" hidden style="max-width:480px;margin:48px auto;padding:20px;border:1px solid rgba(128,128,128,.3);border-radius:4px;font-family:system-ui,sans-serif;line-height:1.6;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+      <strong style="font-size:16px;">ローカル簡易サーバーから開いてください</strong>
+    </div>
+    <p style="font-size:14px;margin:0 0 12px;">ブラウザの仕様により <code>file://</code> 直開きではデータJSONとES Modulesを読み込めません。GitHub Pages 上で開くか、以下のコマンドでローカル起動してください。</p>
+    <pre id="file-cmd" style="padding:10px 12px;border-radius:4px;background:rgba(128,128,128,.12);overflow-x:auto;font-size:13px;margin:0 0 12px;">python3 -m http.server 8000</pre>
+    <button type="button" onclick="navigator.clipboard?.writeText('python3 -m http.server 8000');this.textContent='コピーしました';" style="min-height:44px;padding:0 16px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font-weight:600;cursor:pointer;">コマンドをコピー</button>
+  </div>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('file-protocol-guard').hidden = false;
+    }
+  </script>
+
+  <div id="app" class="app-shell">
+    <!-- Left Navigation (Tablet >=768px / PC >=1024px) -->
+    <aside class="side-nav" aria-label="メインナビゲーション">
+      <div class="brand-head">
+        <span class="brand-crest" aria-hidden="true"><svg class="ic ic-24"><use href="#ic-guild-crest"/></svg></span>
+        <div class="brand-text">
+          <div class="brand-title">FORBIDDEN FIELD</div>
+          <div class="brand-sub">CODEX · SWITCH 2</div>
+        </div>
+      </div>
+      <div class="side-spoiler-wrap">
+        <button type="button" id="side-spoiler-btn" class="spoiler-pill" aria-pressed="true"></button>
+      </div>
+      <nav class="side-nav-list" id="side-nav-list"></nav>
+      <div class="side-nav-foot">
+        <button type="button" class="side-nav-btn" data-action="open-tips">
+          <svg class="ic ic-20"><use href="#ic-compass"/></svg>
+          <span class="nav-label">ギルド手帳</span>
+        </button>
+        <button type="button" class="side-nav-btn" data-route="settings" id="side-settings-btn">
+          <svg class="ic ic-20"><use href="#ic-settings"/></svg>
+          <span class="nav-label">設定</span>
+          <span class="notice-dot" hidden></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Center Main Column -->
+    <div class="center-col">
+      <!-- Mobile Compact Header (<768px) -->
+      <header class="mobile-header" id="mobile-header">
+        <div class="mobile-header-title" id="mobile-header-title">禁足地コーデックス</div>
+        <div class="mobile-header-actions">
+          <button type="button" id="mobile-spoiler-btn" class="spoiler-pill" aria-pressed="true"></button>
+          <button type="button" class="icon-btn" data-action="open-tips" aria-label="ギルド手帳">
+            <svg class="ic ic-20"><use href="#ic-compass"/></svg>
+          </button>
+          <button type="button" class="icon-btn" data-route="settings" id="mobile-settings-btn" aria-label="設定">
+            <svg class="ic ic-20"><use href="#ic-settings"/></svg>
+            <span class="notice-dot" hidden></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Storage Fallback Warning Bar (min-height 44px) -->
+      <div id="storage-warn-bar" class="storage-warn-bar" role="alert" hidden>
+        <span class="storage-warn-msg">ブラウザの保存領域が利用できないため一時メモリで動作中です。</span>
+        <button type="button" class="btn-outline btn-sm" id="storage-export-now">今すぐ書き出す</button>
+      </div>
+
+      <!-- Main View Mount Point -->
+      <main id="main-view" class="main-view" tabindex="-1"></main>
+    </div>
+
+    <!-- Right Persistent Material Tracker Panel (PC >=1200px; toggleable 1024-1199px) -->
+    <aside class="right-panel" id="right-panel" aria-label="必要素材トラッカー"></aside>
+  </div>
+
+  <!-- Tablet/PC(1024-1199px) floating material toggle when right panel collapsed -->
+  <button type="button" id="tablet-mat-fab" class="tablet-mat-fab" data-action="open-materials" hidden>
+    <svg class="ic ic-20"><use href="#ic-package"/></svg>
+    <span>必要素材</span>
+    <span class="badge-count" id="tablet-mat-badge" hidden>0</span>
+  </button>
+
+  <!-- Mobile Bottom Thumb Bar (<768px, 5 slots) -->
+  <nav class="bottom-nav" id="bottom-nav" aria-label="下部ナビゲーション"></nav>
+
+  <!-- Native <dialog> Bottom Sheets / Modals (0KB) -->
+  <dialog id="material-dialog" class="sheet-dialog" aria-label="必要素材ドロワー"></dialog>
+  <dialog id="tips-dialog" class="sheet-dialog" aria-label="ギルド手帳クイック早見"></dialog>
+  <dialog id="filter-dialog" class="sheet-dialog" aria-label="装備詳細フィルター"></dialog>
+  <dialog id="artian-dialog" class="sheet-dialog" aria-label="アーティア武器編集"></dialog>
+
+  <!-- Native Top-Layer 2-Action Undo Toast (popover="manual" + fallback) -->
+  <div id="undo-toast" class="undo-toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

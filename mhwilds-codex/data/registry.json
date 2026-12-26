@@ -1,0 +1,24 @@
+{
+  "buildVersion": "1.0.0",
+  "defaultBasePackId": "mhwilds-switch2",
+  "basePacks": [
+    {
+      "id": "mhwilds-switch2",
+      "title": "モンスターハンターワイルズ（Switch 2版）",
+      "shortTitle": "ワイルズ Switch2",
+      "version": "1.0.0",
+      "path": "./data/mhwilds-switch2"
+    }
+  ],
+  "addons": [
+    {
+      "id": "my-custom",
+      "targetBasePackId": "mhwilds-switch2",
+      "format": "single-file",
+      "title": "マイカスタム拡張",
+      "description": "自分専用の追加装備・メモ・クエスト用アドオン枠（Git編集対応）",
+      "defaultEnabled": true,
+      "path": "./data/custom/my-addon.json"
+    }
+  ]
+}
