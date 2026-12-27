@@ -1,0 +1,271 @@
+/* ==========================================================================
+   css/layout.css — Mobile 360px Thumb Zoning / Tablet / PC 1280px 3-Pane
+   ========================================================================== */
+
+.app-shell {
+  display: flex;
+  min-height: 100dvh;
+}
+
+/* Side Navigation (Hidden on Mobile <768px) */
+.side-nav {
+  display: none;
+}
+
+.center-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(var(--nav-bottom-h) + env(safe-area-inset-bottom) + 16px);
+}
+
+/* Mobile Compact Header (44px, scrolls naturally on Equipment to keep sticky <=88px) */
+.mobile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 8px;
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.mobile-header-title {
+  min-width: 0;
+  flex: 1;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.main-view {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 8px 24px;
+}
+
+/* Right Persistent Material Panel (Hidden <1200px; drawer used instead) */
+.right-panel {
+  display: none;
+}
+
+/* Mobile Bottom Thumb Bar (<768px, 5 slots) */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: calc(var(--nav-bottom-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-hairline);
+}
+
+.bottom-nav-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--nav-bottom-h);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.bottom-nav-btn[aria-current="page"],
+.bottom-nav-btn.is-active {
+  color: var(--nav-active-ink);
+}
+
+.bottom-nav-btn[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 2px;
+  background: var(--nav-active-bar);
+}
+
+.bottom-nav-badge {
+  position: absolute;
+  top: 4px;
+  right: calc(50% - 22px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-control);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.bottom-nav-badge.is-craftable {
+  background: var(--seal-craft-bg);
+  color: var(--seal-craft-ink);
+}
+
+/* Tablet FAB (768px - 1199px) */
+.tablet-mat-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-sheet);
+  background: var(--bg-float);
+  border: 1px solid var(--border-control);
+  box-shadow: var(--shadow-float);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Tablet >=768px */
+@media (min-width: 768px) {
+  .mobile-header,
+  .bottom-nav {
+    display: none;
+  }
+
+  .side-nav {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    width: 72px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 8px;
+    background: var(--bg-canvas);
+    border-right: 1px solid var(--border-hairline);
+  }
+
+  .brand-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 4px 0 12px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .brand-crest { color: var(--accent-guild); }
+  .brand-text { display: none; }
+
+  .side-spoiler-wrap {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-hairline);
+    display: flex;
+    justify-content: center;
+  }
+  .side-spoiler-wrap .spoiler-label { display: none; }
+
+  .side-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 0;
+    flex: 1;
+  }
+
+  .side-nav-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-hairline);
+  }
+
+  .side-nav-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: var(--radius-control);
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+    transition: background var(--motion-fast), color var(--motion-fast);
+  }
+  .side-nav-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+  .side-nav-btn[aria-current="page"] {
+    background: var(--nav-active-bg);
+    color: var(--nav-active-ink);
+  }
+  .side-nav-btn[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: var(--nav-active-bar);
+  }
+  .side-nav-btn .nav-label { display: none; }
+
+  .center-col { padding-bottom: 32px; }
+  .main-view { padding: 20px 20px 40px; }
+
+  .tablet-mat-fab:not([hidden]) { display: inline-flex; }
+}
+
+/* Desktop >=1024px (Full 200px left nav) */
+@media (min-width: 1024px) {
+  .side-nav { width: 200px; padding: 16px 12px; }
+  .brand-head { justify-content: flex-start; }
+  .brand-text { display: block; }
+  .brand-title { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--text-primary); }
+  .brand-sub   { font-size: 10px; letter-spacing: 0.06em; color: var(--text-muted); }
+  .side-spoiler-wrap { justify-content: stretch; }
+  .side-spoiler-wrap .spoiler-pill { width: 100%; justify-content: center; }
+  .side-spoiler-wrap .spoiler-label { display: inline; }
+  .side-nav-btn { justify-content: flex-start; }
+  .side-nav-btn .nav-label { display: inline; }
+}
+
+/* Desktop >=1200px (Golden 3-Pane: 200px | max 720px | 320px right persistent panel) */
+@media (min-width: 1200px) {
+  .tablet-mat-fab { display: none !important; }
+  .right-panel {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    width: 320px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border-hairline);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
