@@ -84,7 +84,14 @@ export const hubView = {
             </div>
           </div>
           <div class="ticket-step">
-            <div class="ticket-label">3. テーマ</div>
+            <div class="ticket-label">3. ハンタータイプ（重ね着・防具表示）</div>
+            <div class="theme-row">
+              <button type="button" class="choice-btn" data-hub="pick-body" data-body="female" aria-pressed="${prof.hunterBodyType !== 'male'}">♀ 女性</button>
+              <button type="button" class="choice-btn" data-hub="pick-body" data-body="male" aria-pressed="${prof.hunterBodyType === 'male'}">♂ 男性</button>
+            </div>
+          </div>
+          <div class="ticket-step">
+            <div class="ticket-label">4. テーマ</div>
             <div class="theme-row">
               <button type="button" class="choice-btn" data-hub="pick-theme" data-theme="dark" aria-pressed="${store.state.settings.theme === 'dark'}">${ic('ic-moon', 16)} 黒曜ダーク</button>
               <button type="button" class="choice-btn" data-hub="pick-theme" data-theme="light" aria-pressed="${store.state.settings.theme === 'light'}">${ic('ic-sun', 16)} 石紙ライト</button>
@@ -126,6 +133,13 @@ export const hubView = {
                 ${data.meta.weaponTypes.map((w) => `<option value="${w.id}" ${w.id === prof.secondaryWeapon ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
               </select>
             </label>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span class="muted" style="font-size:12px;">ハンタータイプ</span>
+            <div class="seg-group">
+              <button type="button" class="seg-btn" data-hub="pick-body" data-body="female" aria-pressed="${prof.hunterBodyType !== 'male'}">♀ 女性</button>
+              <button type="button" class="seg-btn" data-hub="pick-body" data-body="male" aria-pressed="${prof.hunterBodyType === 'male'}">♂ 男性</button>
+            </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             ${nextStage ? `<button type="button" class="btn-primary" data-hub="advance-stage" data-next="${nextStage.id}">次へ進める（${esc(nextStage.label.split(' ')[0])}） →</button>` : ''}
@@ -320,6 +334,8 @@ export const hubView = {
         else if (draftW2 === w) { /* keep */ }
         else { draftW2 = draftW1; draftW1 = w; }
         render();
+      } else if (act === 'pick-body') {
+        store.mutate((_, p) => { p.profile.hunterBodyType = btn.dataset.body; });
       } else if (act === 'pick-theme') {
         store.mutate((s) => { s.settings.theme = btn.dataset.theme; });
       } else if (act === 'finish-ticket' || act === 'skip-ticket') {

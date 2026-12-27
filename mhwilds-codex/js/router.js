@@ -96,6 +96,11 @@ export class Router {
       this.scrollMemory.set(`${this.currentId}/${this.currentParam || ''}`, window.scrollY);
     }
 
+    // Close any open modal dialogs before switching views (prevents stale dialogs with aborted listeners)
+    document.querySelectorAll('dialog[open]').forEach((d) => {
+      try { d.close(); } catch {}
+    });
+
     // Abort previous view listeners & subscriptions (zero leak guarantee)
     if (this.currentController) this.currentController.abort();
     if (typeof this.currentCleanup === 'function') {

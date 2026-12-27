@@ -59,19 +59,24 @@ export const layeredView = {
 
     const getCustomIdSet = () => new Set((store.pack.customData?.layered || []).map((x) => x.id));
 
-    // Build stable sequential display code (#001..#414 for built-ins, MY-01.. for custom)
+    // Build stable sequential display code (#001.. for female, M001.. for male, MY-01.. for custom)
     const getCodeMap = () => {
       const customIds = getCustomIdSet();
       const map = new Map();
-      let builtinIdx = 1;
+      let fIdx = 1;
+      let mIdx = 1;
       let customIdx = 1;
       for (const item of data.layered || []) {
         if (customIds.has(item.id)) {
           map.set(item.id, `MY-${String(customIdx++).padStart(2, '0')}`);
+        } else if (item.gender === 'male') {
+          const n = Number(item.maleOrder) || mIdx;
+          map.set(item.id, `M${String(n).padStart(3, '0')}`);
+          mIdx++;
         } else {
-          const n = Number(item.clusterOrder) || builtinIdx;
+          const n = Number(item.clusterOrder) || fIdx;
           map.set(item.id, `#${String(n).padStart(3, '0')}`);
-          builtinIdx++;
+          fIdx++;
         }
       }
       return map;
@@ -86,18 +91,35 @@ export const layeredView = {
       };
     };
 
-    const getAllTags = () => {
+    const getGenderFilter = () => (store.pack.profile?.hunterBodyType === 'male' ? 'male' : 'female');
+
+    const matchesGender = (item, gf) => {
+      const g = item.gender || 'female';
+      return g === gf || g === 'unisex';
+    };
+
+    const getAllTags = (gf = getGenderFilter()) => {
       const counts = new Map();
       for (const item of data.layered || []) {
+        if (!matchesGender(item, gf)) continue;
         for (const t of item.tags || []) counts.set(t, (counts.get(t) || 0) + 1);
       }
-      const PRIORITY_TAGS = [
+      const FEMALE_PRIORITY_TAGS = [
         '可愛い', 'ガーリー', 'エレガント', 'セクシー',
         'カジュアル', 'ストリート', 'きれいめ', 'スポーティ',
         'リゾート', 'クール', 'ゴシック', 'アサシン',
+        '個性派・ユニーク', 'スチームパンク',
         '制服・メイド', '和風・チャイナ', '魔女・ファンタジー', '姫・騎士',
         'ケモ耳・冬服', 'ミリタリー', 'サイバー・SF', 'キャラ風', '海外コーデ'
       ];
+      const MALE_PRIORITY_TAGS = [
+        '重装・騎士', 'ダーク・漆黒', 'マッスル・格闘', '侍・武者', 'ワイルド・蛮族',
+        'フォーマル・執事', 'ガンマン・ウエスタン', 'アサシン',
+        'ミリタリー', 'サイバー・SF', 'スチームパンク',
+        'カジュアル', 'ストリート', '魔導・ファンタジー',
+        '個性派・ユニーク', 'キャラ風', 'リゾート', 'クール', '海外コーデ'
+      ];
+      const PRIORITY_TAGS = gf === 'male' ? MALE_PRIORITY_TAGS : FEMALE_PRIORITY_TAGS;
       return [...counts.keys()].sort((a, b) => {
         const ia = PRIORITY_TAGS.indexOf(a);
         const ib = PRIORITY_TAGS.indexOf(b);
@@ -110,12 +132,24 @@ export const layeredView = {
       'スカート': ['ガーリー', 'エレガント', '制服・メイド', 'ラバラコイル', 'ブロッサム', 'メルホア', 'ダハディラ'],
       '普段着': ['カジュアル', 'ストリート', 'きれいめ', 'スポーティ'],
       '私服': ['カジュアル', 'ストリート', 'きれいめ'],
-      '肌見せ': ['セクシー', 'リゾート', 'スポーティ'],
+      '肌見せ': ['セクシー', 'リゾート', 'スポーティ', 'マッスル・格闘', 'ワイルド・蛮族'],
+      '筋肉': ['マッスル・格闘', 'ワイルド・蛮族', '一枚羽根', 'コンガ', 'ドーベル', 'アジャラ'],
+      'マッチョ': ['マッスル・格闘', 'ワイルド・蛮族', '一枚羽根', 'コンガ', 'ドーベル'],
+      'マッスル': ['マッスル・格闘', 'ワイルド・蛮族'],
       'へそ出し': ['セクシー', 'スポーティ', 'チャタメイル', 'ブランゴ'],
       '水着': ['リゾート', 'クリーク', 'ダイバー'],
       'ドレス': ['エレガント', 'ゴシック'],
-      '忍者': ['アサシン', '和風・チャイナ'],
-      'くノ一': ['アサシン', '和風・チャイナ']
+      '忍者': ['アサシン', '和風・チャイナ', '侍・武者'],
+      'くノ一': ['アサシン', '和風・チャイナ'],
+      '鎧': ['重装・騎士', '姫・騎士'],
+      '騎士': ['重装・騎士', '姫・騎士'],
+      'スーツ': ['フォーマル・執事', 'きれいめ'],
+      '奇抜': ['個性派・ユニーク'],
+      'ピエロ': ['個性派・ユニーク'],
+      'ネタ': ['個性派・ユニーク'],
+      '海賊': ['スチームパンク'],
+      'レトロ': ['スチームパンク'],
+      'アンティーク': ['スチームパンク']
     };
 
     const getFilteredList = () => {
@@ -124,12 +158,14 @@ export const layeredView = {
       const wornSet = new Set(pack.layered?.wornIds || []);
       const customIds = getCustomIdSet();
       const codeMap = getCodeMap();
+      const gf = getGenderFilter();
       const qLower = query.trim().toLowerCase();
       const extraTerms = Object.entries(SEARCH_SYNONYMS)
         .filter(([k]) => qLower.includes(k))
         .flatMap(([, vals]) => vals.map((v) => v.toLowerCase()));
 
       const arr = [...(data.layered || [])].filter((item) => {
+        if (!matchesGender(item, gf)) return false;
         if (filterMode === 'fav' && !favSet.has(item.id)) return false;
         if (filterMode === 'worn' && !wornSet.has(item.id)) return false;
         if (filterMode === 'custom' && !customIds.has(item.id)) return false;
@@ -137,11 +173,12 @@ export const layeredView = {
         if (qLower) {
           const code = (codeMap.get(item.id) || '').toLowerCase();
           const codeBare = code.replace(/^#0*/, '');
+          const gLabel = item.gender === 'male' ? '男性 メンズ タイプ1' : (item.gender === 'unisex' ? '男女兼用 ユニセックス' : '女性 レディース タイプ2');
           const partsTxt = PART_DEFS.map((p) => {
             const pt = item.parts?.[p.key];
             return `${pt?.name || ''} ${pt?.howToGet || ''}`;
           }).join(' ');
-          const hay = `${code} ${codeBare} ${item.title} ${(item.tags || []).join(' ')} ${item.cluster || ''} ${item.memo || ''} ${item.sourceName || ''} ${partsTxt}`.toLowerCase();
+          const hay = `${code} ${codeBare} ${gLabel} ${item.title} ${(item.tags || []).join(' ')} ${item.cluster || ''} ${item.memo || ''} ${item.sourceName || ''} ${partsTxt}`.toLowerCase();
           if (!hay.includes(qLower) && !extraTerms.some((t) => hay.includes(t))) return false;
         }
         return true;
@@ -212,6 +249,9 @@ export const layeredView = {
       const ownedLinkedCount = linkedArmorIds.length - unownedArmorIds.length;
       const allUnownedWishlisted = unownedArmorIds.length > 0 && unownedArmorIds.every((aid) => Boolean(wishlist[aid]));
 
+      const toastEl = document.getElementById('undo-toast');
+      if (toastEl && detailDialog.contains(toastEl)) document.body.appendChild(toastEl);
+
       detailDialog.innerHTML = `
         <div class="mat-panel-head">
           <div style="display:flex;align-items:center;gap:6px;min-width:0;">
@@ -239,7 +279,7 @@ export const layeredView = {
                   <span class="layered-swatch" style="background:${c2};"></span>
                 </div>
                 <div class="layered-plate-meta">
-                  <span class="layered-plate-sub">FEMALE LAYERED LOOK</span>
+                  <span class="layered-plate-sub">${item.gender === 'male' ? 'MALE' : (item.gender === 'unisex' ? 'UNISEX' : 'FEMALE')} LAYERED LOOK</span>
                   <span class="layered-plate-hint">右下の 📷 から画像URL・スクショを変更できます</span>
                 </div>
               </div>
@@ -253,6 +293,7 @@ export const layeredView = {
               <div style="display:flex;flex-direction:column;gap:6px;">
                 <div class="layered-tags">
                   ${itemCode ? `<span class="pill pill-inv tnum">${esc(itemCode)}</span>` : ''}
+                  <span class="pill">${item.gender === 'male' ? '♂ 男性' : (item.gender === 'unisex' ? '⚥ 男女兼用' : '♀ 女性')}</span>
                   ${isCustom ? '<span class="pill pill-inv">マイ追加</span>' : ''}
                   ${isWorn ? '<span class="pill pill-owned">✓ 着用済</span>' : ''}
                   ${(item.tags || []).map((t) => `<button type="button" class="pill" data-ld="pick-tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}
@@ -402,7 +443,7 @@ export const layeredView = {
                   </button>
                 </div>
                 <button type="button" class="zozo-caption" data-lay="open" data-id="${esc(item.id)}">
-                  <div class="zozo-brand-line">${esc((item.tags || []).filter((t) => t !== '海外コーデ').slice(0, 2).join(' · ') || '女性コーデ')}</div>
+                  <div class="zozo-brand-line">${esc((item.tags || []).filter((t) => t !== '海外コーデ').slice(0, 2).join(' · ') || '重ね着コーデ')}</div>
                   <div class="zozo-title">${esc(item.title)}</div>
                   <div class="zozo-sub-line">
                     <span class="zozo-dots" aria-hidden="true">
@@ -421,13 +462,19 @@ export const layeredView = {
 
     const render = () => {
       const pack = store.pack;
-      const total = (data.layered || []).length;
-      const favCount = (pack.layered?.favoriteIds || []).length;
-      const wornCount = (pack.layered?.wornIds || []).length;
-      const customCount = (pack.customData?.layered || []).length;
-      const tags = getAllTags();
+      const allItems = data.layered || [];
+      const gf = getGenderFilter();
+      const femaleCount = allItems.filter((x) => (x.gender || 'female') === 'female' || x.gender === 'unisex').length;
+      const maleCount = allItems.filter((x) => x.gender === 'male' || x.gender === 'unisex').length;
+      const scopedItems = allItems.filter((x) => matchesGender(x, gf));
+      const scopedIds = new Set(scopedItems.map((x) => x.id));
+      const favCount = (pack.layered?.favoriteIds || []).filter((id) => scopedIds.has(id)).length;
+      const wornCount = (pack.layered?.wornIds || []).filter((id) => scopedIds.has(id)).length;
+      const customCount = (pack.customData?.layered || []).filter((x) => matchesGender(x, gf)).length;
+      const tags = getAllTags(gf);
+      if (activeTag !== 'all' && !tags.includes(activeTag)) activeTag = 'all';
       const tagCounts = new Map();
-      for (const item of data.layered || []) {
+      for (const item of scopedItems) {
         for (const t of item.tags || []) tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
       }
 
@@ -435,12 +482,17 @@ export const layeredView = {
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <h1>重ね着カタログ</h1>
-            <span class="pill tnum">女性 · ${total}選</span>
+            <span class="pill tnum">${gf === 'male' ? `♂ 男性 · ${maleCount}選` : `♀ 女性 · ${femaleCount}選`}</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn-primary btn-sm" data-lay="add">＋ コーデ追加</button>
             <button type="button" class="btn-outline btn-sm" data-lay="bulk">一括追加 / JSON</button>
           </div>
+        </div>
+
+        <div class="cat-tabs" role="tablist" aria-label="ハンタータイプ切替" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:6px;">
+          <button type="button" class="cat-tab tnum" role="tab" data-lay="gender" data-val="female" aria-selected="${gf === 'female'}">♀ 女性 (${femaleCount})</button>
+          <button type="button" class="cat-tab tnum" role="tab" data-lay="gender" data-val="male" aria-selected="${gf === 'male'}">♂ 男性 (${maleCount})</button>
         </div>
 
         <div class="search-row" style="padding-top:0;padding-bottom:6px;">
@@ -452,7 +504,7 @@ export const layeredView = {
 
         <div class="quick-row" style="flex-direction:column;align-items:stretch;gap:6px;">
           <div class="quick-scroll">
-            <button type="button" class="quick-chip" data-lay="mode" data-val="all" aria-pressed="${filterMode === 'all'}">すべて (${total})</button>
+            <button type="button" class="quick-chip" data-lay="mode" data-val="all" aria-pressed="${filterMode === 'all'}">すべて (${scopedItems.length})</button>
             <button type="button" class="quick-chip" data-lay="mode" data-val="fav" aria-pressed="${filterMode === 'fav'}">♥ お気に入り (${favCount})</button>
             <button type="button" class="quick-chip" data-lay="mode" data-val="worn" aria-pressed="${filterMode === 'worn'}">✓ 着用済 (${wornCount})</button>
             <button type="button" class="quick-chip" data-lay="mode" data-val="custom" aria-pressed="${filterMode === 'custom'}">✨ マイ追加 (${customCount})</button>
@@ -595,12 +647,17 @@ export const layeredView = {
 
       if (act === 'open') { renderDetailModal(id); return; }
       if (act === 'fav') { toggleFav(id); return; }
+      if (act === 'gender') {
+        const nextGender = btn.dataset.val;
+        store.mutate((_, p) => { p.profile.hunterBodyType = nextGender; });
+        return;
+      }
       if (act === 'mode') { filterMode = btn.dataset.val; render(); return; }
       if (act === 'tag') { activeTag = btn.dataset.val; render(); return; }
       if (act === 'sort') { sortMode = btn.dataset.val; render(); return; }
       if (act === 'reset') { query = ''; activeTag = 'all'; filterMode = 'all'; render(); return; }
       if (act === 'add' || act === 'bulk') {
-        const { openLayeredModal } = await import('./layeredModal.js');
+        const { openLayeredModal } = await import('./layeredModal.js?v=1.5.0');
         openLayeredModal(ctx, { mode: act });
       }
     }, { signal });
@@ -628,7 +685,7 @@ export const layeredView = {
         if (act === 'del') { await deleteCustom(id); return; }
         if (act === 'img' || act === 'edit' || act === 'clone') {
           detailDialog.close();
-          const { openLayeredModal } = await import('./layeredModal.js');
+          const { openLayeredModal } = await import('./layeredModal.js?v=1.5.0');
           openLayeredModal(ctx, { mode: act, id });
         }
       }, { signal });

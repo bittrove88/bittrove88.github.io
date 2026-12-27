@@ -16,7 +16,12 @@ const PART_DEFS = [
   { key: 'legs',  label: '脚' }
 ];
 
-const PRESET_TAGS = ['可愛い', 'おしゃれ', 'ガーリー', 'きれいめ', '和風', 'ゴシック', '姫・騎士', 'クール', 'カジュアル', '天使・幻想', '季節・イベ'];
+const PRESET_TAGS = [
+  '可愛い', 'ガーリー', 'エレガント', 'セクシー', 'カジュアル', 'ストリート', 'きれいめ', 'スポーティ',
+  'リゾート', 'クール', 'ゴシック', 'アサシン', '個性派・ユニーク', 'スチームパンク',
+  '重装・騎士', 'ダーク・漆黒', 'マッスル・格闘', '侍・武者', 'ワイルド・蛮族', 'フォーマル・執事', 'ガンマン・ウエスタン', '魔導・ファンタジー',
+  '制服・メイド', '和風・チャイナ', '魔女・ファンタジー', '姫・騎士', 'ケモ耳・冬服', 'ミリタリー', 'サイバー・SF', 'キャラ風'
+];
 
 function downloadJson(filename, obj) {
   const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
@@ -278,13 +283,14 @@ export function openLayeredModal(ctx, { mode = 'add', id = null } = {}) {
                 color2: rp.color2 || rawItem.palette?.[1] || '#2C2333'
               };
             }
+            const g = ['male', 'female', 'unisex'].includes(rawItem.gender) ? rawItem.gender : 'female';
             return {
               id: String(rawItem.id || `lay_custom_${Date.now().toString(36)}_${idx}`),
               title,
-              gender: 'female',
-              tags: Array.isArray(rawItem.tags) && rawItem.tags.length ? rawItem.tags.map(String) : ['おしゃれ'],
+              gender: g,
+              tags: Array.isArray(rawItem.tags) && rawItem.tags.length ? rawItem.tags.map(String) : ['カジュアル'],
               popularity: Number(rawItem.popularity || 80),
-              palette: Array.isArray(rawItem.palette) && rawItem.palette.length >= 2 ? rawItem.palette.slice(0, 2) : ['#E89BAE', '#2C2333'],
+              palette: Array.isArray(rawItem.palette) && rawItem.palette.length >= 2 ? rawItem.palette.slice(0, 2) : (g === 'male' ? ['#6B8CAE', '#23262E'] : ['#E89BAE', '#2C2333']),
               imageUrl: String(rawItem.imageUrl || '').trim(),
               sourceName: String(rawItem.sourceName || '').trim(),
               sourceUrl: String(rawItem.sourceUrl || '').trim(),
@@ -332,23 +338,25 @@ export function openLayeredModal(ctx, { mode = 'add', id = null } = {}) {
 
   // --- Mode C: Create / Edit / Clone Single Outfit ---
   const isEdit = mode === 'edit' && existing;
+  const defaultGender = store.pack.profile?.hunterBodyType === 'male' ? 'male' : 'female';
+  const defaultDesign = defaultGender === 'male' ? 'type1' : 'type2';
   const seed = existing ? structuredClone(existing) : {
     id: `lay_custom_${Date.now().toString(36)}`,
     title: '',
-    gender: 'female',
-    tags: ['可愛い', 'おしゃれ'],
+    gender: defaultGender,
+    tags: defaultGender === 'male' ? ['クール', 'カジュアル'] : ['可愛い', 'ガーリー'],
     popularity: 90,
-    palette: ['#E89BAE', '#2C2333'],
+    palette: defaultGender === 'male' ? ['#6B8CAE', '#23262E'] : ['#E89BAE', '#2C2333'],
     imageUrl: '',
     sourceName: '',
     sourceUrl: '',
     memo: '',
     parts: {
-      head:  { name: '', design: 'type2', armorId: null, howToGet: '', color1: '#E89BAE', color2: '#F6E7EC' },
-      chest: { name: '', design: 'type2', armorId: null, howToGet: '', color1: '#E89BAE', color2: '#2C2333' },
-      arms:  { name: '', design: 'type2', armorId: null, howToGet: '', color1: '#E89BAE', color2: '#2C2333' },
-      waist: { name: '', design: 'type2', armorId: null, howToGet: '', color1: '#2C2333', color2: '#E89BAE' },
-      legs:  { name: '', design: 'type2', armorId: null, howToGet: '', color1: '#2C2333', color2: '#E89BAE' }
+      head:  { name: '', design: defaultDesign, armorId: null, howToGet: '', color1: '#C8A96B', color2: '#2C2333' },
+      chest: { name: '', design: defaultDesign, armorId: null, howToGet: '', color1: '#C8A96B', color2: '#2C2333' },
+      arms:  { name: '', design: defaultDesign, armorId: null, howToGet: '', color1: '#C8A96B', color2: '#2C2333' },
+      waist: { name: '', design: defaultDesign, armorId: null, howToGet: '', color1: '#2C2333', color2: '#C8A96B' },
+      legs:  { name: '', design: defaultDesign, armorId: null, howToGet: '', color1: '#2C2333', color2: '#C8A96B' }
     }
   };
   if (mode === 'clone' && existing) {
@@ -370,15 +378,25 @@ export function openLayeredModal(ctx, { mode = 'add', id = null } = {}) {
   const renderForm = () => {
     dialog.innerHTML = `
       <div class="mat-panel-head">
-        <strong>${isEdit ? '重ね着コーデを編集' : '新しい女性重ね着コーデを追加'}</strong>
+        <strong>${isEdit ? '重ね着コーデを編集' : '新しい重ね着コーデを追加'}</strong>
         <button type="button" class="icon-btn" data-lm="close" aria-label="閉じる">${ic('ic-x', 20)}</button>
       </div>
       ${armorDatalists}
       <form id="lm-outfit-form" class="mat-panel-body">
-        <label>
-          <span class="ticket-label">コーデ名（必須）</span>
-          <input type="text" class="field-input" name="title" value="${esc(seed.title)}" placeholder="例: ラバラ×桜波 春の姫コーデ" required maxlength="60">
-        </label>
+        <div style="display:grid;grid-template-columns:1fr 124px;gap:8px;align-items:end;">
+          <label>
+            <span class="ticket-label">コーデ名（必須）</span>
+            <input type="text" class="field-input" name="title" value="${esc(seed.title)}" placeholder="例: 漆黒の騎士 / ラバラ春コーデ" required maxlength="60">
+          </label>
+          <label>
+            <span class="ticket-label">タイプ</span>
+            <select class="field-select" name="gender">
+              <option value="female" ${(seed.gender || 'female') === 'female' ? 'selected' : ''}>女性 (T2)</option>
+              <option value="male" ${seed.gender === 'male' ? 'selected' : ''}>男性 (T1)</option>
+              <option value="unisex" ${seed.gender === 'unisex' ? 'selected' : ''}>男女兼用</option>
+            </select>
+          </label>
+        </div>
 
         <div>
           <div class="ticket-label">テイストタグ（複数選択可）</div>
@@ -387,7 +405,7 @@ export function openLayeredModal(ctx, { mode = 'add', id = null } = {}) {
               <button type="button" class="quick-chip" data-lm="toggle-tag" data-tag="${esc(t)}" aria-pressed="${selectedTags.has(t)}">${esc(t)}</button>
             `).join('')}
           </div>
-          <input type="text" class="field-input" name="extraTags" value="${esc(extraTags.join(', '))}" placeholder="自由タグを追加（カンマ区切り 例: 春, 赤系, 露出控えめ）" style="margin-top:6px;">
+          <input type="text" class="field-input" name="extraTags" value="${esc(extraTags.join(', '))}" placeholder="自由タグを追加（カンマ区切り 例: 黒系, 鎧, 冬）" style="margin-top:6px;">
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -420,7 +438,7 @@ export function openLayeredModal(ctx, { mode = 'add', id = null } = {}) {
         <div style="display:flex;flex-direction:column;gap:8px;">
           <div class="ticket-label" style="margin:0;">着用装備（5部位・既存防具名を入力すると狩場と自動連動）</div>
           ${PART_DEFS.map((p) => {
-            const pt = seed.parts?.[p.key] || { name: '', design: 'type2', howToGet: '' };
+            const pt = seed.parts?.[p.key] || { name: '', design: defaultDesign, howToGet: '' };
             return `
               <div style="display:grid;grid-template-columns:34px 1fr 110px;gap:6px;align-items:center;">
                 <strong style="font-size:12px;text-align:center;">${p.label}</strong>
@@ -439,7 +457,7 @@ export function openLayeredModal(ctx, { mode = 'add', id = null } = {}) {
 
         <label>
           <span class="ticket-label">おしゃれポイント・着彩メモ（任意）</span>
-          <textarea class="field-textarea" name="memo" placeholder="例: 腕をタイプ1にすると光って可愛い、腰は非表示でミニスカ見せなど">${esc(seed.memo || '')}</textarea>
+          <textarea class="field-textarea" name="memo" placeholder="例: 腕をタイプ1にすると重厚感UP、腰は非表示でスッキリ見せなど">${esc(seed.memo || '')}</textarea>
         </label>
 
         <div style="display:flex;gap:8px;">
@@ -485,6 +503,7 @@ export function openLayeredModal(ctx, { mode = 'add', id = null } = {}) {
     const title = String(fd.get('title') || '').trim();
     if (!title) return;
 
+    const gender = ['female', 'male', 'unisex'].includes(String(fd.get('gender'))) ? String(fd.get('gender')) : 'female';
     const p0 = String(fd.get('palette0') || '#E89BAE');
     const p1 = String(fd.get('palette1') || '#2C2333');
     const extra = String(fd.get('extraTags') || '')
@@ -492,12 +511,12 @@ export function openLayeredModal(ctx, { mode = 'add', id = null } = {}) {
       .map((s) => s.trim())
       .filter(Boolean);
     const tags = [...new Set([...selectedTags, ...extra])];
-    if (!tags.length) tags.push('おしゃれ');
+    if (!tags.length) tags.push('カジュアル');
 
     const parts = {};
     for (const p of PART_DEFS) {
       const rawName = String(fd.get(`part_${p.key}_name`) || '').trim();
-      const rawDesign = String(fd.get(`part_${p.key}_design`) || 'type2');
+      const rawDesign = String(fd.get(`part_${p.key}_design`) || (gender === 'male' ? 'type1' : 'type2'));
       const isHidden = !rawName || rawName === '表示なし' || rawDesign === 'hidden';
       const finalName = isHidden ? '表示なし' : rawName;
       parts[p.key] = {
@@ -513,7 +532,7 @@ export function openLayeredModal(ctx, { mode = 'add', id = null } = {}) {
     const outfit = {
       id: seed.id,
       title,
-      gender: 'female',
+      gender,
       tags,
       popularity: isEdit ? (seed.popularity || 90) : 95,
       palette: [p0, p1],

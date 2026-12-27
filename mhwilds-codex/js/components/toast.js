@@ -8,10 +8,13 @@ import { esc } from '../utils/dom.js';
 export class ToastManager {
   constructor(el) {
     this.el = el;
+    this.homeParent = el?.parentElement || document.body;
     this.timer = null;
     this.paused = false;
     this.onPrimary = null;
     this.onSecondary = null;
+    this._attachedDialog = null;
+    this._onDialogClose = () => this._restoreHome();
 
     this.el.addEventListener('pointerenter', () => this._pause());
     this.el.addEventListener('pointerleave', () => this._resume());
@@ -21,13 +24,53 @@ export class ToastManager {
       const btn = e.target.closest('button[data-toast-act]');
       if (!btn) return;
       const act = btn.dataset.toastAct;
+      const cb = act === 'primary' ? this.onPrimary : (act === 'secondary' ? this.onSecondary : null);
       this.hide();
-      if (act === 'primary' && this.onPrimary) this.onPrimary();
-      if (act === 'secondary' && this.onSecondary) this.onSecondary();
+      if (cb) {
+        cb();
+        if (act === 'primary' && !this._isOpen()) {
+          this.showSimple('元に戻しました', 1800);
+        }
+      }
     });
   }
 
+  _isOpen() {
+    try {
+      if (typeof this.el.matches === 'function' && this.el.matches(':popover-open')) return true;
+    } catch {}
+    return this.el.classList.contains('is-open');
+  }
+
+  _restoreHome() {
+    if (this._attachedDialog) {
+      this._attachedDialog.removeEventListener('close', this._onDialogClose);
+      this._attachedDialog = null;
+    }
+    if (this.homeParent && this.el.parentElement !== this.homeParent) {
+      this.homeParent.appendChild(this.el);
+    }
+  }
+
+  _mountIntoActiveTopLayer() {
+    const openDialogs = [...document.querySelectorAll('dialog[open]')];
+    const topDialog = openDialogs.at(-1) || null;
+    if (topDialog) {
+      if (this._attachedDialog !== topDialog) {
+        if (this._attachedDialog) this._attachedDialog.removeEventListener('close', this._onDialogClose);
+        this._attachedDialog = topDialog;
+        topDialog.addEventListener('close', this._onDialogClose, { once: true });
+      }
+      if (this.el.parentElement !== topDialog) {
+        topDialog.appendChild(this.el);
+      }
+    } else {
+      this._restoreHome();
+    }
+  }
+
   _openPopover() {
+    this._mountIntoActiveTopLayer();
     if (typeof this.el.showPopover === 'function') {
       try {
         if (this.el.matches(':popover-open')) this.el.hidePopover();
@@ -47,6 +90,7 @@ export class ToastManager {
       } catch {}
     }
     this.el.classList.remove('is-open');
+    this._restoreHome();
   }
 
   _schedule(ms = 6000) {

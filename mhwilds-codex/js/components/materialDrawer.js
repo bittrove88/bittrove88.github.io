@@ -105,7 +105,11 @@ export class MaterialPanelController {
     updateBadge(document.getElementById('tablet-mat-badge'));
 
     if (this.rightEl) this.rightEl.innerHTML = this._buildHtml(reqs, false);
-    if (this.dialogEl) this.dialogEl.innerHTML = this._buildHtml(reqs, true);
+    if (this.dialogEl) {
+      const toastEl = document.getElementById('undo-toast');
+      if (toastEl && this.dialogEl.contains(toastEl)) document.body.appendChild(toastEl);
+      this.dialogEl.innerHTML = this._buildHtml(reqs, true);
+    }
   }
 
   _buildHtml(reqs, isDialog) {

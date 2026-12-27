@@ -5,14 +5,14 @@
  * - Dynamic import() for secondary views/modals to keep initial gzip <52KB
  */
 
-import { Store, KEY_STATE } from './store.js';
+import { Store, KEY_STATE } from './store.js?v=1.5.0';
 import { loadGameData, findOrphanedIds } from './dataLoader.js';
-import { Router } from './router.js';
-import { ToastManager } from './components/toast.js';
-import { MaterialPanelController } from './components/materialDrawer.js?v=1.4.4';
-import { hubView } from './views/hubView.js?v=1.4.4';
+import { Router } from './router.js?v=1.5.0';
+import { ToastManager } from './components/toast.js?v=1.5.0';
+import { MaterialPanelController } from './components/materialDrawer.js?v=1.5.0';
+import { hubView } from './views/hubView.js?v=1.5.0';
 import { esc, ic } from './utils/dom.js';
-import { initAllSheetSwipes } from './utils/sheetSwipe.js?v=1.4.4';
+import { initAllSheetSwipes } from './utils/sheetSwipe.js?v=1.5.0';
 
 const lazyRoute = (id, label, icon, order, loader, exportName) => ({
   id, label, icon, order,
@@ -22,10 +22,10 @@ const lazyRoute = (id, label, icon, order, loader, exportName) => ({
   }
 });
 
-const progressView = lazyRoute('progress', 'クエスト＆進捗', 'ic-list-checks', 2, () => import('./views/progressView.js?v=1.4.4'), 'progressView');
-const equipmentView = lazyRoute('equipment', '装備コレクション', 'ic-shield', 3, () => import('./views/equipmentView.js?v=1.4.4'), 'equipmentView');
-const layeredView = lazyRoute('layered', '重ね着コーデ', 'ic-sparkle', 4, () => import('./views/layeredView.js?v=1.4.4'), 'layeredView');
-const monsterView = lazyRoute('monsters', 'モンスター図鑑', 'ic-book-open', 5, () => import('./views/monsterView.js?v=1.4.4'), 'monsterView');
+const progressView = lazyRoute('progress', 'クエスト＆進捗', 'ic-list-checks', 2, () => import('./views/progressView.js?v=1.5.0'), 'progressView');
+const equipmentView = lazyRoute('equipment', '装備コレクション', 'ic-shield', 3, () => import('./views/equipmentView.js?v=1.5.0'), 'equipmentView');
+const layeredView = lazyRoute('layered', '重ね着コーデ', 'ic-sparkle', 4, () => import('./views/layeredView.js?v=1.5.0'), 'layeredView');
+const monsterView = lazyRoute('monsters', 'モンスター図鑑', 'ic-book-open', 5, () => import('./views/monsterView.js?v=1.5.0'), 'monsterView');
 
 const settingsRoute = {
   id: 'settings',
@@ -33,7 +33,7 @@ const settingsRoute = {
   icon: 'ic-settings',
   order: 99,
   async mount(container, ctx) {
-    const { mountSettingsView } = await import('./views/settingsView.js');
+    const { mountSettingsView } = await import('./views/settingsView.js?v=1.5.0');
     return mountSettingsView(container, ctx);
   }
 };
