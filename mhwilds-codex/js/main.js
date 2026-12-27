@@ -22,7 +22,7 @@ const lazyRoute = (id, label, icon, order, loader, exportName) => ({
 });
 
 const equipmentView = lazyRoute('equipment', '装備コレクション', 'ic-shield', 2, () => import('./views/equipmentView.js'), 'equipmentView');
-const layeredView = lazyRoute('layered', '重ね着コーデ', 'ic-sparkle', 3, () => import('./views/layeredView.js'), 'layeredView');
+const layeredView = lazyRoute('layered', '重ね着コーデ', 'ic-sparkle', 3, () => import('./views/layeredView.js?v=1.3.1'), 'layeredView');
 const progressView = lazyRoute('progress', 'クエスト＆進捗', 'ic-list-checks', 4, () => import('./views/progressView.js'), 'progressView');
 const monsterView = lazyRoute('monsters', 'モンスター図鑑', 'ic-book-open', 5, () => import('./views/monsterView.js'), 'monsterView');
 
