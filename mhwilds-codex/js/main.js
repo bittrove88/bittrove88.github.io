@@ -9,10 +9,10 @@ import { Store, KEY_STATE } from './store.js';
 import { loadGameData, findOrphanedIds } from './dataLoader.js';
 import { Router } from './router.js';
 import { ToastManager } from './components/toast.js';
-import { MaterialPanelController } from './components/materialDrawer.js?v=1.4.2';
-import { hubView } from './views/hubView.js?v=1.4.2';
+import { MaterialPanelController } from './components/materialDrawer.js?v=1.4.3';
+import { hubView } from './views/hubView.js?v=1.4.3';
 import { esc, ic } from './utils/dom.js';
-import { initAllSheetSwipes } from './utils/sheetSwipe.js?v=1.4.2';
+import { initAllSheetSwipes } from './utils/sheetSwipe.js?v=1.4.3';
 
 const lazyRoute = (id, label, icon, order, loader, exportName) => ({
   id, label, icon, order,
@@ -22,10 +22,10 @@ const lazyRoute = (id, label, icon, order, loader, exportName) => ({
   }
 });
 
-const equipmentView = lazyRoute('equipment', '装備コレクション', 'ic-shield', 2, () => import('./views/equipmentView.js?v=1.4.2'), 'equipmentView');
-const layeredView = lazyRoute('layered', '重ね着コーデ', 'ic-sparkle', 3, () => import('./views/layeredView.js?v=1.4.2'), 'layeredView');
-const progressView = lazyRoute('progress', 'クエスト＆進捗', 'ic-list-checks', 4, () => import('./views/progressView.js?v=1.4.2'), 'progressView');
-const monsterView = lazyRoute('monsters', 'モンスター図鑑', 'ic-book-open', 5, () => import('./views/monsterView.js'), 'monsterView');
+const progressView = lazyRoute('progress', 'クエスト＆進捗', 'ic-list-checks', 1, () => import('./views/progressView.js?v=1.4.3'), 'progressView');
+const equipmentView = lazyRoute('equipment', '装備コレクション', 'ic-shield', 3, () => import('./views/equipmentView.js?v=1.4.3'), 'equipmentView');
+const layeredView = lazyRoute('layered', '重ね着コーデ', 'ic-sparkle', 4, () => import('./views/layeredView.js?v=1.4.3'), 'layeredView');
+const monsterView = lazyRoute('monsters', 'モンスター図鑑', 'ic-book-open', 5, () => import('./views/monsterView.js?v=1.4.3'), 'monsterView');
 
 const settingsRoute = {
   id: 'settings',
@@ -98,7 +98,7 @@ function buildNavChrome(coreViews) {
   }
 
   if (bottomNav) {
-    const shortLabels = { hub: 'ホーム', equipment: '装備', layered: '重ね着', progress: 'クエ', monsters: '図鑑' };
+    const shortLabels = { progress: 'クエ', hub: 'ホーム', equipment: '装備', layered: '重ね着', monsters: '図鑑' };
     bottomNav.innerHTML = coreViews.map((v) => `
       <button type="button" class="bottom-nav-btn" data-route="${v.id}">
         ${ic(v.icon, 20)}
@@ -119,7 +119,7 @@ async function boot() {
 
   const store = new Store();
   const toast = new ToastManager(document.getElementById('undo-toast'));
-  const coreViews = [hubView, equipmentView, layeredView, progressView, monsterView];
+  const coreViews = [progressView, hubView, equipmentView, layeredView, monsterView];
   const allRoutes = [...coreViews, settingsRoute];
 
   buildNavChrome(coreViews);

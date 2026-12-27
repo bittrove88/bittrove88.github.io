@@ -1,6 +1,6 @@
 /**
  * js/views/monsterView.js — All-Visible Boss Monster Guide List + Dynamic Detail View loader
- * Zero spoiler hiding: all 16 bosses are visible with linked quest counts, weaknesses & needed materials.
+ * Zero spoiler hiding: all 34 large monsters are visible with linked quest counts, weaknesses & needed materials.
  */
 
 import { esc, ic, elemIcon } from '../utils/dom.js';
@@ -10,7 +10,7 @@ export const monsterView = {
   id: 'monsters',
   label: 'モンスター図鑑',
   icon: 'ic-book-open',
-  order: 4,
+  order: 5,
 
   async mount(container, ctx) {
     if (ctx.param) {
@@ -24,7 +24,7 @@ export const monsterView = {
 
     const renderList = () => {
       const pack = store.pack;
-      const reqs = aggregateRequirements(data, pack, 'now');
+      const reqs = aggregateRequirements(data, pack, 'all');
       const mainWpnObj = (data.meta.weaponTypes || []).find((w) => w.id === pack.profile.primaryWeapon);
       const mainDmg = mainWpnObj?.dmg || 'slash';
       const q = query.trim().toLowerCase();

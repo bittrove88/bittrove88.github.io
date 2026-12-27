@@ -714,7 +714,6 @@ export const equipmentView = {
 
     const render = () => {
       const fCount = activeFilterCount();
-      const showArmorTargetGuard = ui.cat === 'armors' && ui.armorEditMode === 'target';
       const showT1T2 = ui.cat === 'armors' && ui.armorEditMode === 'owned' && store.state.settings.trackArmorDesignTypes;
 
       const pills = [];
@@ -800,18 +799,11 @@ export const equipmentView = {
       container.innerHTML = `
         <h1 class="sr-only">装備コレクション</h1>
         <div class="eq-sticky">
-          ${showArmorTargetGuard ? `
-            <div class="mode-guard-bar">
-              <span>★ 目標編集中（タップで目標ON/OFF）</span>
-              <button type="button" class="btn-done" data-eq="armor-mode" data-val="owned">所持へ</button>
-            </div>
-          ` : `
-            <div class="cat-tabs" role="tablist">
-              ${[['weapons', '武器'], ['armors', '防具'], ['charms', '護石'], ['decorations', '装飾'], ['artian', 'アーティア']].map(([k, l]) =>
-                `<button type="button" class="cat-tab" role="tab" data-eq="cat" data-val="${k}" aria-selected="${ui.cat === k}">${l}</button>`
-              ).join('')}
-            </div>
-          `}
+          <div class="cat-tabs" role="tablist">
+            ${[['weapons', '武器'], ['armors', '防具'], ['charms', '護石'], ['decorations', '装飾'], ['artian', 'アーティア']].map(([k, l]) =>
+              `<button type="button" class="cat-tab" role="tab" data-eq="cat" data-val="${k}" aria-selected="${ui.cat === k}">${l}</button>`
+            ).join('')}
+          </div>
           <div class="search-row">
             <div class="search-box">
               ${ic('ic-search', 16)}
