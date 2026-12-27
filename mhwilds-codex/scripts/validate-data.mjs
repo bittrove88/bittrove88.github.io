@@ -32,6 +32,7 @@ for (const bp of registry.basePacks || []) {
   const meta = readJson(`${basePath}/meta.json`);
   const progress = readJson(`${basePath}/${meta.files.progress}`);
   const quests = meta.files.quests ? readJson(`${basePath}/${meta.files.quests}`) : [];
+  const layered = meta.files.layered ? readJson(`${basePath}/${meta.files.layered}`) : [];
   const monsters = readJson(`${basePath}/${meta.files.monsters}`);
   const materials = readJson(`${basePath}/${meta.files.materials}`);
   const tips = readJson(`${basePath}/${meta.files.tips}`);
@@ -64,9 +65,10 @@ for (const bp of registry.basePacks || []) {
   monsters.forEach((x) => registerId('monsters', x.id));
   materials.forEach((x) => registerId('materials', x.id));
   quests.forEach((x) => registerId('quests', x.id));
+  layered.forEach((x) => registerId('layered', x.id));
 
   const merged = mergePackLayers(
-    { meta, progress, quests, monsters, materials, tips, weapons, armors, charms, decorations },
+    { meta, progress, quests, layered, monsters, materials, tips, weapons, armors, charms, decorations },
     addons,
     {}
   );
@@ -76,6 +78,7 @@ for (const bp of registry.basePacks || []) {
   const fieldIds = new Set(Object.keys(merged.meta.fields || {}));
   const monsterIds = new Set(merged.monsters.map((m) => m.id));
   const materialIds = new Set(merged.materials.map((m) => m.id));
+  const armorIds = new Set(merged.armors.map((a) => a.id));
   const weaponMap = new Map(merged.weapons.map((w) => [w.id, w]));
 
   const checkStage = (ctx, st) => {
@@ -132,6 +135,18 @@ for (const bp of registry.basePacks || []) {
   for (const mat of merged.materials) {
     if (!coveredMaterials.has(mat.id)) {
       warnings.push(`[QuestCoverage] material ${mat.id} (${mat.name}) is not linked to any quest`);
+    }
+  }
+
+  // Layered Outfits FK
+  for (const lay of merged.layered || []) {
+    if (!lay.title) errors.push(`[${lay.id}] missing layered title`);
+    for (const pk of ['head', 'chest', 'arms', 'waist', 'legs']) {
+      const pt = lay.parts?.[pk];
+      if (!pt || !pt.name) errors.push(`[${lay.id}] missing part ${pk}`);
+      if (pt?.armorId && !armorIds.has(pt.armorId)) {
+        errors.push(`[${lay.id}:${pk}] unknown armorId: ${pt.armorId}`);
+      }
     }
   }
 
@@ -205,7 +220,7 @@ for (const bp of registry.basePacks || []) {
     if (!fieldIds.has(camp.field)) errors.push(`[${camp.id}] unknown field: ${camp.field}`);
   }
 
-  console.log(`Validated pack "${bp.id}": ${merged.weapons.length} weapons, ${merged.armors.length} armors, ${merged.charms.length} charms, ${merged.decorations.length} decorations, ${merged.monsters.length} monsters, ${merged.materials.length} materials, ${(merged.quests || []).length} quests.`);
+  console.log(`Validated pack "${bp.id}": ${merged.weapons.length} weapons, ${merged.armors.length} armors, ${merged.charms.length} charms, ${merged.decorations.length} decorations, ${merged.monsters.length} monsters, ${merged.materials.length} materials, ${(merged.quests || []).length} quests, ${(merged.layered || []).length} layered outfits.`);
 }
 
 if (warnings.length) {

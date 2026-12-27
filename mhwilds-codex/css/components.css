@@ -1262,3 +1262,216 @@ dialog.sheet-dialog::backdrop {
   gap: 12px;
   min-height: 44px;
 }
+
+/* --- Female Layered Armor Library (Editorial Lookbook) --- */
+.layered-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  padding-top: 10px;
+}
+@media (min-width: 768px) {
+  .layered-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.layered-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+.layered-visual {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--lay-c1, #C8A96B) 28%, var(--bg-subtle)) 0%, color-mix(in srgb, var(--lay-c2, #2C2333) 34%, var(--bg-surface)) 100%);
+  border-bottom: 1px solid var(--border-hairline);
+  overflow: hidden;
+}
+.layered-plate-fallback {
+  position: absolute;
+  inset: 0;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.layered-swatches {
+  display: inline-flex;
+  gap: 6px;
+}
+.layered-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.layered-plate-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.layered-plate-sub {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+}
+.layered-plate-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.layered-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  background: var(--bg-subtle);
+}
+.layered-visual-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+  z-index: 2;
+}
+.layered-fab-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--bg-float) 88%, transparent);
+  border: 1px solid var(--border-control);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--motion-fast);
+}
+.layered-fab-btn:active { transform: scale(0.94); }
+.layered-fab-btn.is-fav { color: var(--status-alert); border-color: var(--status-alert); }
+.layered-fab-btn.is-worn { color: var(--status-owned); border-color: var(--status-owned); }
+
+.layered-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.layered-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.layered-title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.layered-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.layered-source {
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.layered-source a {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.layered-parts {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-hairline);
+}
+.layered-part-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.layered-part-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  width: 38px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding-top: 2px;
+}
+.layered-part-main {
+  flex: 1;
+  min-width: 0;
+}
+.layered-part-name-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.layered-part-name {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.layered-part-colors {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding-top: 3px;
+}
+.color-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--border-control);
+}
+.layered-memo {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.layered-foot {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.layered-preview-box {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 8px;
+  text-align: center;
+}
+.layered-preview-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 2px;
+}
