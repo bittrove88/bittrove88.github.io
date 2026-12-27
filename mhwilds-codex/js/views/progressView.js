@@ -5,7 +5,7 @@
  */
 
 import { esc, ic, elemIcon } from '../utils/dom.js';
-import { aggregateRequirements, getQuestMaterialIds, isStageUnlocked } from '../calculator.js';
+import { aggregateRequirements, getQuestMaterialIds, getStageOrder, isStageUnlocked } from '../calculator.js';
 
 const QUEST_CATS = [
   ['all', 'すべて'],
@@ -39,13 +39,13 @@ export const progressView = {
     let onlyNeeded = false;
     let query = '';
 
-    const stageShort = (id) => (data.meta?.stages || []).find((s) => s.id === id)?.label?.split(' ')[0] || id;
+    const stageShort = (id) => (data.meta?.stages || []).find((s) => s.id === id)?.label?.split(/[\s（(]/)[0] || id;
 
     const renderQuestsList = () => {
       const pack = store.pack;
       const doneSet = new Set(pack.progress.completedIds || []);
       const curStage = pack.profile.currentStage;
-      const reqs = aggregateRequirements(data, pack, 'now');
+      const reqs = aggregateRequirements(data, pack, 'all');
       const neededMatMap = new Map(reqs.materials.map((m) => [m.materialId, m]));
       const qLower = query.trim().toLowerCase();
 
@@ -161,7 +161,10 @@ export const progressView = {
         const stages = data.meta.stages || [];
         bodyHtml = `
           <div style="padding:10px 0;border-bottom:1px solid var(--border-hairline);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:12px;color:var(--text-muted);">現在の進行度（作れる武器フィルタ連動）: <strong style="color:var(--text-primary);">${esc(stages.find((s) => s.id === curStage)?.label || curStage)}</strong></span>
+            <span style="font-size:12px;color:var(--text-muted);">現在の進行度（今作れる装備フィルタ連動）</span>
+            <select class="quick-stage-select" id="pg-stage-select" aria-label="現在のストーリー進行度">
+              ${stages.map((s) => `<option value="${esc(s.id)}" ${curStage === s.id ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
+            </select>
           </div>
           ${(data.progress?.phases || []).map((ph) => {
             const items = ph.items || [];
@@ -304,6 +307,14 @@ export const progressView = {
       }
     }, { signal });
 
+    container.addEventListener('change', (e) => {
+      if (e.target.id === 'pg-stage-select') {
+        const st = e.target.value;
+        store.mutate((_, p) => { p.profile.currentStage = st; });
+        ctx.toast.showSimple(`進行度を ${stageShort(st)} に更新しました（今作れる装備フィルタに反映）`);
+      }
+    }, { signal });
+
     container.addEventListener('submit', (e) => {
       if (e.target.id !== 'custom-task-form') return;
       e.preventDefault();
@@ -314,6 +325,12 @@ export const progressView = {
         p.progress.customTasks.unshift({ id: `ct_${Date.now().toString(36)}`, title, done: false });
       });
     }, { signal });
+
+    const allStageItems = [
+      ...(data.progress?.phases || []).flatMap((ph) => ph.items || []),
+      ...(data.quests || [])
+    ];
+    const itemStageById = new Map(allStageItems.filter((it) => it.unlockStage).map((it) => [it.id, it.unlockStage]));
 
     container.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-pg]');
@@ -329,7 +346,7 @@ export const progressView = {
       if (act === 'set-stage') {
         const st = btn.dataset.stage;
         store.mutate((_, p) => { p.profile.currentStage = st; });
-        ctx.toast.showSimple(`進行度を ${stageShort(st)} に更新しました（作れる武器一覧に反映）`);
+        ctx.toast.showSimple(`進行度を ${stageShort(st)} に更新しました（今作れる装備フィルタに反映）`);
         return;
       }
       if (act === 'toggle-ph') {
@@ -337,11 +354,25 @@ export const progressView = {
         else expanded.add(id);
         render();
       } else if (act === 'toggle-item') {
+        let advancedTo = null;
         store.mutate((_, p) => {
           const set = new Set(p.progress.completedIds);
-          if (set.has(id)) set.delete(id); else set.add(id);
+          const checkingOn = !set.has(id);
+          if (checkingOn) {
+            set.add(id);
+            const itemStage = itemStageById.get(id);
+            if (itemStage && getStageOrder(data, itemStage) > getStageOrder(data, p.profile.currentStage)) {
+              p.profile.currentStage = itemStage;
+              advancedTo = itemStage;
+            }
+          } else {
+            set.delete(id);
+          }
           p.progress.completedIds = [...set];
         });
+        if (advancedTo) {
+          ctx.toast.showSimple(`進行度を ${stageShort(advancedTo)} に自動更新しました（今作れる装備フィルタに反映）`);
+        }
       } else if (act === 'camp-disc') {
         store.mutate((_, p) => {
           const set = new Set(p.progress.discoveredCampIds);
