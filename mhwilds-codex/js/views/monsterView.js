@@ -1,9 +1,10 @@
 /**
- * js/views/monsterView.js — Monster Specimen Guide List + Dynamic Detail View loader
+ * js/views/monsterView.js — All-Visible Boss Monster Guide List + Dynamic Detail View loader
+ * Zero spoiler hiding: all 16 bosses are visible with linked quest counts, weaknesses & needed materials.
  */
 
 import { esc, ic, elemIcon } from '../utils/dom.js';
-import { aggregateRequirements, getMonsterNeededInfo, isStageUnlocked } from '../calculator.js';
+import { aggregateRequirements, getMonsterNeededInfo, getQuestsForMonster } from '../calculator.js';
 
 export const monsterView = {
   id: 'monsters',
@@ -23,34 +24,19 @@ export const monsterView = {
 
     const renderList = () => {
       const pack = store.pack;
-      const spoilerOn = store.state.settings.spoilerFilterEnabled;
-      const curStage = pack.profile.currentStage;
       const reqs = aggregateRequirements(data, pack, 'now');
       const mainWpnObj = (data.meta.weaponTypes || []).find((w) => w.id === pack.profile.primaryWeapon);
       const mainDmg = mainWpnObj?.dmg || 'slash';
       const q = query.trim().toLowerCase();
 
       const cards = [];
-      let hiddenCount = 0;
 
       for (const mon of data.monsters) {
         if (fieldFilter !== 'all' && !(mon.fields || []).includes(fieldFilter)) continue;
-        const unlocked = isStageUnlocked(data, mon.unlockStage, curStage, spoilerOn);
-
-        if (!unlocked) {
-          if (q) { hiddenCount++; continue; }
-          cards.push(`
-            <div class="spoiler-seal">
-              <span>${ic('ic-lock', 16)} ？？？（未到達ステージ）</span>
-              <span class="pill">${esc(mon.species)}</span>
-            </div>
-          `);
-          continue;
-        }
-
         if (q && !`${mon.name} ${mon.species} ${mon.tips}`.toLowerCase().includes(q)) continue;
 
         const needed = getMonsterNeededInfo(mon.id, data, reqs);
+        const questCount = getQuestsForMonster(mon.id, data).length;
         const topWeak = Object.entries(mon.weaknesses || {})
           .filter(([, v]) => v >= 2)
           .sort((a, b) => b[1] - a[1])
@@ -71,13 +57,14 @@ export const monsterView = {
                   <span class="monster-name">${esc(mon.name)}</span>
                   <span style="display:inline-flex;gap:4px;align-items:center;">
                     ${note.smallCrown || note.largeCrown ? `<span class="pill">${ic('ic-crown', 12)}</span>` : ''}
+                    ${questCount ? `<span class="pill tnum">クエ ${questCount}</span>` : ''}
                     <span class="pill">${esc(mon.species)}</span>
                   </span>
                 </div>
                 <div class="weak-row">
                   <span class="muted">弱点</span>
                   ${topWeak.length ? topWeak.map(([el, v]) => `<span>${elemIcon(el, 14)}${v >= 3 ? '◎' : '○'}</span>`).join('') : '<span class="muted">—</span>'}
-                  ${needed.materials.length ? `<span class="pill tnum">目標素材 ${needed.materials.length}</span>` : ''}
+                  ${needed.materials.length ? `<span class="pill pill-alert tnum">目標素材 ${needed.materials.length}</span>` : ''}
                 </div>
                 <div class="hitzone-row">
                   <span class="${mainDmg === 'slash' ? 'is-main' : ''}">斬:${esc(hz.slash || '-')}</span>
@@ -94,7 +81,6 @@ export const monsterView = {
         return `
           <div class="empty-state">
             <p>一致するモンスターが見つかりません。</p>
-            ${hiddenCount > 0 ? `<p class="tnum" style="color:var(--text-primary);font-weight:600;">進行度フィルターにより ${hiddenCount} 件が非表示中です。</p>` : ''}
             <button type="button" class="btn-primary" data-mon-reset>フィルタをリセット</button>
           </div>
         `;
@@ -105,7 +91,7 @@ export const monsterView = {
     const render = () => {
       const fields = Object.entries(data.meta.fields || {});
       container.innerHTML = `
-        <h1 style="margin-bottom:8px;">モンスター図鑑</h1>
+        <h1 style="margin-bottom:8px;">モンスター図鑑（全${data.monsters.length}体）</h1>
         <div class="search-row" style="padding-top:0;padding-bottom:6px;">
           <div class="search-box">
             ${ic('ic-search', 16)}

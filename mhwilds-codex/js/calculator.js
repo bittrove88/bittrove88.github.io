@@ -1,9 +1,9 @@
 /**
- * js/calculator.js — Pure, DOM-free calculation engine for MH Wilds hunting loop:
- * - Weapon recursive upgrade material tracing (DAG cycle-guarded) vs direct craft
- * - Charm Lv delta calculation
- * - Decoration & Artian appraisal aggregation
- * - Craftable item detection & Large Monster priority scoring + [要: 部位破壊]
+ * js/calculator.js — Pure, DOM-free calculation engine
+ * - Story-stage craftable weapon auto-filter (never hides story/quests/monsters)
+ * - Next weapon recommendations & inline target-monster / required-material summaries
+ * - Recommended Hunting Grounds (おすすめの狩場): maps checked ★ target weapons to
+ *   optimal quests (Free / Side / Tempered / Event-TU / Gathering), bosses, fields & parts to break
  */
 
 export function getStageOrder(data, stageId) {
@@ -11,8 +11,8 @@ export function getStageOrder(data, stageId) {
   return s ? s.order : 999;
 }
 
-export function isStageUnlocked(data, itemStageId, currentStageId, spoilerFilterEnabled) {
-  if (!spoilerFilterEnabled) return true;
+export function isStageUnlocked(data, itemStageId, currentStageId, filterEnabled = true) {
+  if (!filterEnabled) return true;
   if (!itemStageId) return true;
   return getStageOrder(data, itemStageId) <= getStageOrder(data, currentStageId);
 }
@@ -75,47 +75,262 @@ export function resolveCharmMaterials(charm, ownedLv = 0, targetLv = 0) {
   return [...acc.entries()].map(([materialId, qty]) => ({ materialId, qty }));
 }
 
+/**
+ * Resolve all obtainable material IDs for a quest (explicit rewardMaterials + rank-compatible monster drops).
+ */
+export function getQuestMaterialIds(quest, data) {
+  const set = new Set(quest?.rewardMaterials || []);
+  const monSet = new Set(quest?.monsterIds || []);
+  if (monSet.size > 0 && Array.isArray(data?.materials)) {
+    for (const mat of data.materials) {
+      for (const src of mat.sources || []) {
+        if (!src.monsterId || !monSet.has(src.monsterId)) continue;
+        if (src.method === 'quest') continue; // quest-exclusive tickets stay in explicit rewardMaterials
+        if (!quest.rank || !src.rank || src.rank === quest.rank) {
+          set.add(mat.id);
+        }
+      }
+    }
+  }
+  return set;
+}
+
+export function getQuestsForMonster(monsterId, data) {
+  return (data?.quests || []).filter((q) => (q.monsterIds || []).includes(monsterId));
+}
+
+/**
+ * Recommend the best Hunting Grounds (Quests & Fields) to farm a set of required materials.
+ * Uses greedy set-cover ranking so top results cover ALL distinct required materials with fewest quests.
+ */
+export function recommendHuntingGrounds(data, requiredMaterials = [], packState = null, limit = 8) {
+  const quests = data?.quests || [];
+  if (!quests.length || !requiredMaterials.length) return [];
+
+  const curStage = packState?.profile?.currentStage || 'tu4';
+  const completedSet = new Set(packState?.progress?.completedIds || []);
+  const reqMap = new Map();
+  for (const m of requiredMaterials) {
+    const id = m.materialId;
+    const master = m.master || data.byId.materials.get(id);
+    if (!master) continue;
+    reqMap.set(id, {
+      materialId: id,
+      needed: m.needed ?? m.qty ?? 1,
+      master,
+      usedBy: m.usedBy || []
+    });
+  }
+  if (reqMap.size === 0) return [];
+
+  const candidates = [];
+  for (const q of quests) {
+    const qMatIds = getQuestMaterialIds(q, data);
+    const matchedMaterials = [];
+    const partsSet = new Set();
+    const targetsSet = new Set();
+    const matchedMonIds = new Set();
+    const qMonSet = new Set(q.monsterIds || []);
+
+    for (const [matId, req] of reqMap.entries()) {
+      if (!qMatIds.has(matId)) continue;
+      const src = (req.master.sources || []).find((s) => s.monsterId && qMonSet.has(s.monsterId))
+        || req.master.sources?.[0];
+      if (src?.monsterId && qMonSet.has(src.monsterId)) matchedMonIds.add(src.monsterId);
+      if (src?.part) partsSet.add(src.part);
+      for (const u of req.usedBy) {
+        if (u?.name) targetsSet.add(u.name);
+      }
+      matchedMaterials.push({
+        materialId: matId,
+        name: req.master.name,
+        needed: req.needed,
+        rarity: req.master.rarity || 4,
+        part: src?.part || null
+      });
+    }
+
+    if (!matchedMaterials.length) continue;
+
+    matchedMaterials.sort((a, b) => (b.rarity - a.rarity) || (b.needed - a.needed));
+
+    const unlocked = isStageUnlocked(data, q.unlockStage, curStage, true);
+    const completed = completedSet.has(q.id);
+    const catBonus = q.category === 'tempered' ? 12 : q.category === 'free' ? 8 : q.category === 'event' ? 6 : 4;
+    const matWeight = matchedMaterials.reduce((s, m) => s + m.rarity * 2 + m.needed, 0);
+    const baseScore = (unlocked ? 120 : 0)
+      + matchedMaterials.length * 32
+      + matchedMonIds.size * 18
+      + matWeight
+      + catBonus
+      + (completed ? 0 : 4);
+
+    candidates.push({
+      quest: q,
+      fieldName: data.meta?.fields?.[q.field]?.name || q.field,
+      unlocked,
+      completed,
+      baseScore,
+      matchedMaterials,
+      matchedMatIdSet: new Set(matchedMaterials.map((m) => m.materialId)),
+      monsters: (q.monsterIds || []).map((id) => data.byId.monsters.get(id)).filter(Boolean),
+      partsToBreak: [...partsSet],
+      targetNames: [...targetsSet]
+    });
+  }
+
+  // Greedy set-cover selection: prioritize covering uncovered needed materials first
+  const uncovered = new Set(reqMap.keys());
+  const selected = [];
+  const remaining = [...candidates];
+
+  while (remaining.length > 0 && selected.length < limit) {
+    let bestIdx = 0;
+    let bestScore = -1;
+    for (let i = 0; i < remaining.length; i++) {
+      const c = remaining[i];
+      let newlyCovered = 0;
+      for (const mid of c.matchedMatIdSet) {
+        if (uncovered.has(mid)) newlyCovered++;
+      }
+      const effScore = c.baseScore + (uncovered.size > 0 ? newlyCovered * 60 : 0);
+      if (effScore > bestScore) {
+        bestScore = effScore;
+        bestIdx = i;
+      }
+    }
+    const [picked] = remaining.splice(bestIdx, 1);
+    for (const mid of picked.matchedMatIdSet) uncovered.delete(mid);
+    const { matchedMatIdSet: _, baseScore: __, ...clean } = picked;
+    selected.push({ ...clean, score: bestScore });
+    // Stop adding redundant lower-priority quests once all materials are covered and we have up to 4 alternatives
+    if (uncovered.size === 0 && selected.length >= Math.min(limit, Math.max(3, reqMap.size))) break;
+  }
+
+  return selected;
+}
+
+/**
+ * Summarize required materials, target monsters & best quests directly for any single weapon.
+ */
+export function getWeaponHuntSummary(weapon, data, ownedSet, craftMode = 'upgrade', packState = null) {
+  const res = resolveWeaponMaterials(weapon, data, ownedSet, craftMode);
+  const mats = [];
+  const monMap = new Map();
+  const gathering = [];
+
+  for (const { materialId, qty } of res.materials) {
+    const master = data.byId.materials.get(materialId);
+    if (!master) continue;
+    const src = master.sources?.[0];
+    mats.push({ materialId, name: master.name, qty, needed: qty, master, rarity: master.rarity || 4, part: src?.part || null, note: src?.note || '' });
+
+    let hasMon = false;
+    for (const s of master.sources || []) {
+      if (!s.monsterId) continue;
+      const mon = data.byId.monsters.get(s.monsterId);
+      if (!mon) continue;
+      hasMon = true;
+      if (!monMap.has(mon.id)) {
+        monMap.set(mon.id, { id: mon.id, name: mon.name, unlockStage: mon.unlockStage, parts: new Set() });
+      }
+      if (s.part) monMap.get(mon.id).parts.add(s.part);
+    }
+    if (!hasMon) gathering.push({ name: master.name, qty, note: src?.note || '採取' });
+  }
+
+  const monsters = [...monMap.values()].map((m) => ({ ...m, parts: [...m.parts] }));
+  const topQuests = recommendHuntingGrounds(data, mats, packState, 2);
+
+  return {
+    materials: mats,
+    monsters,
+    gathering,
+    topQuests,
+    ancestors: res.ancestors,
+    mode: res.mode,
+    hasDirectOption: Boolean(weapon.craftMaterials?.length && weapon.parentId)
+  };
+}
+
+/**
+ * Recommend the best next weapons to craft for the hunter's Primary & Secondary weapons,
+ * automatically filtered by current story stage when stageFilterEnabled is true.
+ */
+export function recommendNextWeapons(data, packState, stageFilterEnabled = true, limit = 6) {
+  const ownedSet = new Set(packState?.equipment?.ownedIds || []);
+  const wishlist = packState?.equipment?.wishlist || {};
+  const prof = packState?.profile || {};
+  const primary = prof.primaryWeapon || 'great_sword';
+  const secondary = prof.secondaryWeapon || 'bow';
+  const curStage = prof.currentStage || 'ch1';
+  const curOrder = getStageOrder(data, curStage);
+
+  const candidates = [];
+  for (const w of data.weapons) {
+    if (ownedSet.has(w.id)) continue;
+    if (w.weaponType !== primary && w.weaponType !== secondary) continue;
+    if (!isStageUnlocked(data, w.unlockStage, curStage, stageFilterEnabled)) continue;
+
+    const wOrder = getStageOrder(data, w.unlockStage);
+    const isDirectUpgrade = Boolean(w.parentId && ownedSet.has(w.parentId));
+    const isPrimary = w.weaponType === primary;
+    const isWishlisted = Boolean(wishlist[w.id]);
+
+    let reason = isDirectUpgrade ? '所有武器からすぐ強化可' : (wOrder >= curOrder - 1 ? '現在の進行度おすすめ' : '属性・攻略用候補');
+    if (w.element?.type) {
+      const elJp = { fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍' }[w.element.type];
+      if (!isDirectUpgrade && elJp) reason = `${elJp}属性の主力候補`;
+    }
+
+    const score = (isDirectUpgrade ? 40 : 0)
+      + (isPrimary ? 15 : 8)
+      + wOrder * 6
+      + (w.rarity || 1) * 3
+      - (isWishlisted ? 5 : 0);
+
+    candidates.push({
+      weapon: w,
+      score,
+      reason,
+      isDirectUpgrade,
+      isWishlisted,
+      summary: getWeaponHuntSummary(w, data, ownedSet, wishlist[w.id]?.craftMode || 'upgrade', packState)
+    });
+  }
+
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates.slice(0, limit);
+}
+
+/**
+ * Aggregate all requirements from wishlisted targets (NO material inventory subtraction).
+ * Computes both monster-grouped breakdown AND ranked Recommended Hunting Grounds (おすすめの狩場).
+ */
 export function aggregateRequirements(data, packState, scope = 'now') {
   const ownedSet = new Set(packState?.equipment?.ownedIds || []);
-  const ownedQty = packState?.materials?.ownedQty || {};
   const wishlist = packState?.equipment?.wishlist || {};
   const charmProgress = packState?.equipment?.charmProgress || {};
   const decos = packState?.equipment?.decorations || {};
   const artians = packState?.equipment?.artianItems || [];
 
-  const matMap = new Map(); // materialId -> { materialId, needed, owned, shortage, usedBy: [] }
-  const craftable = [];
-  const almostReady = [];
+  const targets = [];
+  const matMap = new Map();
 
   const registerTarget = (targetInfo, mats) => {
-    let missingTypes = 0;
-    let totalMissingUnits = 0;
-
+    targets.push({ ...targetInfo, materials: mats });
     for (const { materialId, qty } of mats) {
-      if (!data.byId.materials.has(materialId)) continue;
+      const master = data.byId.materials.get(materialId);
+      if (!master) continue;
       if (!matMap.has(materialId)) {
-        const have = Math.max(0, Number(ownedQty[materialId] || 0));
-        matMap.set(materialId, { materialId, needed: 0, owned: have, shortage: 0, usedBy: [] });
+        matMap.set(materialId, { materialId, needed: 0, master, usedBy: [] });
       }
       const entry = matMap.get(materialId);
       entry.needed += qty;
       entry.usedBy.push({ ...targetInfo, qty });
-
-      const have = Math.max(0, Number(ownedQty[materialId] || 0));
-      if (have < qty) {
-        missingTypes++;
-        totalMissingUnits += (qty - have);
-      }
-    }
-
-    if (mats.length > 0 && missingTypes === 0) {
-      craftable.push({ ...targetInfo, mats });
-    } else if (missingTypes === 1 && totalMissingUnits <= 2) {
-      almostReady.push({ ...targetInfo, missingUnits: totalMissingUnits, mats });
     }
   };
 
-  // 1. Weapons & Armors in wishlist
   for (const [id, entry] of Object.entries(wishlist)) {
     if (ownedSet.has(id)) continue;
     const priority = entry?.priority || 'now';
@@ -129,6 +344,7 @@ export function aggregateRequirements(data, packState, scope = 'now') {
           id: wpn.id,
           kind: 'weapon',
           name: wpn.name,
+          weaponType: wpn.weaponType,
           craftMode: res.mode,
           hasDirectOption: Boolean(wpn.craftMaterials?.length && wpn.parentId),
           ancestors: res.ancestors,
@@ -148,7 +364,6 @@ export function aggregateRequirements(data, packState, scope = 'now') {
     }
   }
 
-  // 2. Charms with targetLv > ownedLv
   for (const [charmId, cp] of Object.entries(charmProgress)) {
     const ownedLv = Number(cp?.ownedLv || 0);
     const targetLv = Number(cp?.targetLv || 0);
@@ -165,18 +380,47 @@ export function aggregateRequirements(data, packState, scope = 'now') {
     );
   }
 
-  // Finalize shortages & sort (shortage desc, rarity desc)
-  const materials = [...matMap.values()].map((m) => ({
-    ...m,
-    shortage: Math.max(0, m.needed - m.owned),
-    master: data.byId.materials.get(m.materialId)
-  })).sort((a, b) => {
-    if ((a.shortage === 0) !== (b.shortage === 0)) return a.shortage === 0 ? 1 : -1;
-    if (b.shortage !== a.shortage) return b.shortage - a.shortage;
-    return (b.master?.rarity || 0) - (a.master?.rarity || 0);
+  const materials = [...matMap.values()].sort((a, b) => {
+    if ((b.master?.rarity || 0) !== (a.master?.rarity || 0)) return (b.master?.rarity || 0) - (a.master?.rarity || 0);
+    return b.needed - a.needed;
   });
 
-  // 3. Appraisal / Melding (Decorations with owned < target)
+  // Group required materials by Target Monster
+  const monMap = new Map();
+  const gatheringMaterials = [];
+
+  for (const m of materials) {
+    const sources = m.master?.sources || [];
+    let matchedMonster = false;
+
+    for (const src of sources) {
+      if (!src.monsterId) continue;
+      const mon = data.byId.monsters.get(src.monsterId);
+      if (!mon) continue;
+      matchedMonster = true;
+      if (!monMap.has(mon.id)) {
+        monMap.set(mon.id, { monster: mon, score: 0, parts: new Set(), materials: [], targetNames: new Set() });
+      }
+      const rec = monMap.get(mon.id);
+      rec.score += (m.usedBy.length || 1) * (m.master.rarity || 5) + m.needed;
+      if (src.part) rec.parts.add(src.part);
+      for (const u of m.usedBy) rec.targetNames.add(u.name);
+      if (!rec.materials.some((x) => x.materialId === m.materialId)) {
+        rec.materials.push({ ...m, part: src.part || null, note: src.note || '' });
+      }
+    }
+
+    if (!matchedMonster) {
+      gatheringMaterials.push({ ...m, note: sources[0]?.note || '採取' });
+    }
+  }
+
+  const monsterHuntPlan = [...monMap.values()]
+    .map((r) => ({ ...r, parts: [...r.parts], targetNames: [...r.targetNames] }))
+    .sort((a, b) => b.score - a.score);
+
+  const recommendedHuntingGrounds = recommendHuntingGrounds(data, materials, packState, 8);
+
   const appraisals = [];
   for (const [decoId, dState] of Object.entries(decos)) {
     const owned = Number(dState?.owned || 0);
@@ -196,75 +440,26 @@ export function aggregateRequirements(data, packState, scope = 'now') {
     });
   }
 
-  // 4. Artian targets
   const artianTargets = artians.filter((a) => a.status === 'target');
 
-  const totalShortage = materials.reduce((s, m) => s + (m.shortage > 0 ? 1 : 0), 0)
-    + appraisals.length
-    + artianTargets.length;
-
   return {
-    craftable,
-    almostReady,
+    targets,
     materials,
+    monsterHuntPlan,
+    gatheringMaterials,
+    recommendedHuntingGrounds,
     appraisals,
     artianTargets,
-    totalShortage,
-    craftableCount: craftable.length
+    totalTargets: targets.length + appraisals.length + artianTargets.length,
+    totalMonstersToHunt: monsterHuntPlan.length,
+    totalHuntingGrounds: recommendedHuntingGrounds.length
   };
 }
 
-export function recommendLargeMonsters(data, reqs) {
-  const scoreMap = new Map(); // monsterId -> { monster, score, materials: [], parts: Set }
-  const gatheringNeeds = [];
-
-  for (const m of reqs.materials) {
-    if (m.shortage <= 0 || !m.master) continue;
-    const sources = m.master.sources || [];
-    let matchedMonster = false;
-
-    for (const src of sources) {
-      if (!src.monsterId) continue;
-      const mon = data.byId.monsters.get(src.monsterId);
-      if (!mon) continue;
-      matchedMonster = true;
-      if (!scoreMap.has(mon.id)) {
-        scoreMap.set(mon.id, { monster: mon, score: 0, materials: [], parts: new Set() });
-      }
-      const rec = scoreMap.get(mon.id);
-      const weight = (m.usedBy.length || 1) * (m.master.rarity || 5) + m.shortage;
-      rec.score += weight;
-      if (!rec.materials.some((x) => x.materialId === m.materialId)) {
-        rec.materials.push(m);
-      }
-      if (src.part) rec.parts.add(src.part);
-    }
-
-    if (!matchedMonster) {
-      gatheringNeeds.push(m);
-    }
-  }
-
-  const monsters = [...scoreMap.values()]
-    .map((r) => ({ ...r, parts: [...r.parts] }))
-    .sort((a, b) => b.score - a.score);
-
-  return { monsters, gatheringNeeds };
-}
-
 export function getMonsterNeededInfo(monsterId, data, reqs) {
-  const mats = [];
-  const parts = new Set();
-  for (const m of reqs.materials) {
-    if (m.shortage <= 0 || !m.master) continue;
-    for (const src of m.master.sources || []) {
-      if (src.monsterId === monsterId) {
-        mats.push({ ...m, source: src });
-        if (src.part) parts.add(src.part);
-      }
-    }
-  }
-  return { materials: mats, parts: [...parts] };
+  const rec = (reqs.monsterHuntPlan || []).find((m) => m.monster.id === monsterId);
+  if (!rec) return { materials: [], parts: [], targetNames: [] };
+  return { materials: rec.materials, parts: rec.parts, targetNames: rec.targetNames };
 }
 
 export function computeCollectionStats(data, packState) {
@@ -276,7 +471,10 @@ export function computeCollectionStats(data, packState) {
   const charmTotal = data.charms.length;
   const charmOwned = data.charms.filter((c) => (packState?.equipment?.charmProgress?.[c.id]?.ownedLv || 0) > 0).length;
 
-  const allProgressItems = (data.progress?.phases || []).flatMap((p) => p.items || []);
+  const allProgressItems = [
+    ...(data.progress?.phases || []).flatMap((p) => p.items || []),
+    ...(data.quests || [])
+  ];
   const completedSet = new Set(packState?.progress?.completedIds || []);
   const progTotal = allProgressItems.length;
   const progDone = allProgressItems.filter((i) => completedSet.has(i.id)).length;

@@ -51,10 +51,10 @@ export async function mountSettingsView(container, ctx) {
         </div>
         <div class="setting-row">
           <div>
-            <strong>進行度フィルター（ネタバレ防止）</strong>
-            <div class="muted" style="font-size:12px;">未到達ステージのモンスター・護石Lv・入手元を封緘</div>
+            <strong>作れる武器・装備の自動フィルター（現在進行度まで）</strong>
+            <div class="muted" style="font-size:12px;">ONで現在のストーリー進行度で作れる武器・防具に自動絞込（ストーリーやモンスターは隠しません）</div>
           </div>
-          <button type="button" class="choice-btn" data-st="toggle-spoiler" aria-pressed="${s.settings.spoilerFilterEnabled}">${s.settings.spoilerFilterEnabled ? 'ON（保護中）' : 'OFF（全表示）'}</button>
+          <button type="button" class="choice-btn" data-st="toggle-spoiler" aria-pressed="${s.settings.spoilerFilterEnabled}">${s.settings.spoilerFilterEnabled ? 'ON（進行度絞込）' : 'OFF（全装備表示）'}</button>
         </div>
         <div class="setting-row">
           <div>
@@ -174,6 +174,10 @@ export async function mountSettingsView(container, ctx) {
               </div>
             </div>
           ` : '<button type="button" class="btn-outline btn-danger" data-st="reset-ask">個人データを初期化...</button>'}
+        </div>
+        <div style="padding-top:12px;border-top:1px solid var(--border-hairline);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span class="muted" style="font-size:12px;">Bittrove 掲載サイト</span>
+          <a class="btn-outline btn-sm" href="/catalog/#mhwilds-codex" style="text-decoration:none;">カタログへ戻る →</a>
         </div>
       </section>
     `;

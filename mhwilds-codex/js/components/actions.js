@@ -1,12 +1,12 @@
 /**
- * js/components/actions.js — Unified MH Wilds Hunting-Loop State Transitions
- * Guarantees atomic material consumption, ancestor weapon auto-own,
- * ownedIds Source-of-Truth invariant for Layered T1/T2, and 2-action Undo.
+ * js/components/actions.js — Clean MH Wilds Equipment State Transitions
+ * Zero material-inventory friction: marking a target as owned cleanly moves it
+ * to Owned (+ auto-owns weapon ancestors when upgrading) with 1-tap Undo.
  */
 
-import { resolveWeaponMaterials, resolveCharmMaterials } from '../calculator.js';
+import { resolveWeaponMaterials } from '../calculator.js';
 
-export function consumeAndOwnEquipment(ctx, id, { kind = null, targetLv = null, consumeMaterials = true } = {}) {
+export function markEquipmentOwned(ctx, id, { kind = null, targetLv = null } = {}) {
   const { store, data, toast } = ctx;
   const pack = store.pack;
   const prevState = structuredClone(store.state);
@@ -16,7 +16,6 @@ export function consumeAndOwnEquipment(ctx, id, { kind = null, targetLv = null, 
     if (!charm) return;
     const cp = pack.equipment.charmProgress[id] || { ownedLv: 0, targetLv: 0, priority: 'now' };
     const nextLv = targetLv || Math.max(cp.targetLv || 1, (cp.ownedLv || 0) + 1);
-    const mats = consumeMaterials ? resolveCharmMaterials(charm, cp.ownedLv || 0, nextLv) : [];
 
     store.mutate((_, p) => {
       p.equipment.charmProgress[id] = {
@@ -24,19 +23,10 @@ export function consumeAndOwnEquipment(ctx, id, { kind = null, targetLv = null, 
         targetLv: Math.max(nextLv, cp.targetLv || 0) === nextLv ? 0 : cp.targetLv,
         priority: cp.priority || 'now'
       };
-      for (const m of mats) {
-        const cur = Number(p.materials.ownedQty[m.materialId] || 0);
-        p.materials.ownedQty[m.materialId] = Math.max(0, cur - m.qty);
-      }
     });
 
-    toast.showUndo(`${charm.name} Lv${nextLv} を所有済（素材消費）`, {
-      onUndo: () => store.restoreSnapshot(prevState),
-      altLabel: mats.length ? '消費しない' : null,
-      onAlt: mats.length ? () => {
-        store.restoreSnapshot(prevState);
-        consumeAndOwnEquipment(ctx, id, { kind: 'charm', targetLv: nextLv, consumeMaterials: false });
-      } : null
+    toast.showUndo(`${charm.name} Lv${nextLv} を所有済にしました`, {
+      onUndo: () => store.restoreSnapshot(prevState)
     });
     return;
   }
@@ -47,20 +37,10 @@ export function consumeAndOwnEquipment(ctx, id, { kind = null, targetLv = null, 
   if (!item) return;
 
   const wlEntry = pack.equipment.wishlist[id];
-  const wasWishlist = Boolean(wlEntry);
   const ownedSet = new Set(pack.equipment.ownedIds);
-  let matsToConsume = [];
   let ancestorsAdded = [];
 
-  if (wasWishlist && consumeMaterials) {
-    if (wpn) {
-      const res = resolveWeaponMaterials(wpn, data, ownedSet, wlEntry.craftMode || 'upgrade');
-      matsToConsume = res.materials;
-      ancestorsAdded = res.ancestors;
-    } else if (arm) {
-      matsToConsume = arm.materials || [];
-    }
-  } else if (wpn && wlEntry?.craftMode !== 'direct') {
+  if (wpn && wlEntry?.craftMode !== 'direct') {
     const res = resolveWeaponMaterials(wpn, data, ownedSet, 'upgrade');
     ancestorsAdded = res.ancestors;
   }
@@ -78,25 +58,11 @@ export function consumeAndOwnEquipment(ctx, id, { kind = null, targetLv = null, 
         p.equipment.ownedDesignTypes[id] = { type1: true, type2: false };
       }
     }
-
-    for (const m of matsToConsume) {
-      const cur = Number(p.materials.ownedQty[m.materialId] || 0);
-      p.materials.ownedQty[m.materialId] = Math.max(0, cur - m.qty);
-    }
   });
 
-  const ancTxt = ancestorsAdded.length ? `先祖${ancestorsAdded.length}本含む・` : '';
-  const msg = matsToConsume.length
-    ? `${item.name} を所有済（${ancTxt}素材消費）`
-    : `${item.name} を所有済にしました`;
-
-  toast.showUndo(msg, {
-    onUndo: () => store.restoreSnapshot(prevState),
-    altLabel: matsToConsume.length ? '消費しない' : null,
-    onAlt: matsToConsume.length ? () => {
-      store.restoreSnapshot(prevState);
-      consumeAndOwnEquipment(ctx, id, { consumeMaterials: false });
-    } : null
+  const ancTxt = ancestorsAdded.length ? `（先祖${ancestorsAdded.length}本含む）` : '';
+  toast.showUndo(`${item.name} を所有済にしました${ancTxt}`, {
+    onUndo: () => store.restoreSnapshot(prevState)
   });
 }
 
@@ -113,13 +79,6 @@ export function toggleOwnedItem(ctx, id, { designType = null } = {}) {
       || (ownedSet.has(id) ? { type1: true, type2: false } : { type1: false, type2: false });
     const nextDt = { ...curDt, [designType]: !curDt[designType] };
     const anyOwned = nextDt.type1 || nextDt.type2;
-
-    if (anyOwned && !ownedSet.has(id) && pack.equipment.wishlist[id]) {
-      // Transitioning from wishlist -> owned: trigger hunting loop!
-      store.mutate((_, p) => { p.equipment.ownedDesignTypes[id] = nextDt; });
-      consumeAndOwnEquipment(ctx, id);
-      return;
-    }
 
     store.mutate((_, p) => {
       p.equipment.ownedDesignTypes[id] = nextDt;
@@ -151,7 +110,7 @@ export function toggleOwnedItem(ctx, id, { designType = null } = {}) {
       onUndo: () => store.restoreSnapshot(prevState)
     });
   } else {
-    consumeAndOwnEquipment(ctx, id);
+    markEquipmentOwned(ctx, id);
   }
 }
 
@@ -175,13 +134,6 @@ export function cycleWishlistItem(ctx, id, { mode = 'toggleNow' } = {}) {
       const prev = p.equipment.wishlist[id] || {};
       p.equipment.wishlist[id] = { ...prev, priority: next };
     }
-  });
-}
-
-export function adjustMaterialQty(ctx, materialId, delta) {
-  ctx.store.mutate((_, p) => {
-    const cur = Number(p.materials.ownedQty[materialId] || 0);
-    p.materials.ownedQty[materialId] = Math.max(0, cur + delta);
   });
 }
 

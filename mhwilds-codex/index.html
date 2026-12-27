@@ -3,9 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="description" content="モンスターハンターワイルズ（Nintendo Switch 2版）個人攻略＆装備コレクション帳。所有・目標装備、必要素材逆算、弱点・部位破壊を片手で即参照。">
-  <meta name="theme-color" content="#131314">
   <title>禁足地ギルド・コーデックス | MHワイルズ Switch 2 攻略帳</title>
+  <link rel="canonical" href="https://bittrove88.github.io/mhwilds-codex/">
+  <meta name="description" content="モンスターハンターワイルズ（Nintendo Switch 2版）個人攻略＆装備コレクション帳。これから作るべき武器選び、必要素材と倒す相手・部位破壊をひと目で確認。">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bittrove">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:title" content="禁足地ギルド・コーデックス | MHワイルズ Switch 2 攻略帳">
+  <meta property="og:description" content="モンスターハンターワイルズ（Nintendo Switch 2版）のこれから作るべき武器選び、必要素材と倒す相手、装備コレクションをまとめた個人攻略サイト。">
+  <meta property="og:url" content="https://bittrove88.github.io/mhwilds-codex/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="禁足地ギルド・コーデックス | MHワイルズ Switch 2 攻略帳">
+  <meta name="twitter:description" content="モンスターハンターワイルズ（Nintendo Switch 2版）のこれから作るべき武器選び、必要素材と倒す相手、装備コレクションをまとめた個人攻略サイト。">
+  <meta name="twitter:url" content="https://bittrove88.github.io/mhwilds-codex/">
+  <meta name="theme-color" content="#131314">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="manifest" href="./manifest.json">
   <script>
@@ -26,10 +37,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./css/tokens.css">
-  <link rel="stylesheet" href="./css/base.css">
-  <link rel="stylesheet" href="./css/layout.css">
-  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/tokens.css?v=1.1.0">
+  <link rel="stylesheet" href="./css/base.css?v=1.1.0">
+  <link rel="stylesheet" href="./css/layout.css?v=1.1.0">
+  <link rel="stylesheet" href="./css/components.css?v=1.1.0">
 </head>
 <body>
   <!-- file:// protocol self-contained guard (zero external dependencies) -->
@@ -72,6 +83,10 @@
           <span class="nav-label">設定</span>
           <span class="notice-dot" hidden></span>
         </button>
+        <a class="side-nav-btn" href="/catalog/#mhwilds-codex" style="text-decoration:none;color:var(--text-muted);">
+          <svg class="ic ic-20"><use href="#ic-book-open"/></svg>
+          <span class="nav-label">カタログ</span>
+        </a>
       </div>
     </aside>
 
@@ -98,18 +113,20 @@
         <button type="button" class="btn-outline btn-sm" id="storage-export-now">今すぐ書き出す</button>
       </div>
 
+      <noscript><p style="padding:16px;text-align:center;">このサイトの閲覧にはJavaScriptが必要です。</p></noscript>
+
       <!-- Main View Mount Point -->
       <main id="main-view" class="main-view" tabindex="-1"></main>
     </div>
 
-    <!-- Right Persistent Material Tracker Panel (PC >=1200px; toggleable 1024-1199px) -->
-    <aside class="right-panel" id="right-panel" aria-label="必要素材トラッカー"></aside>
+    <!-- Right Persistent Recommended Hunting Grounds Panel -->
+    <aside class="right-panel" id="right-panel" aria-label="おすすめの狩場"></aside>
   </div>
 
-  <!-- Tablet/PC(1024-1199px) floating material toggle when right panel collapsed -->
+  <!-- Tablet/PC(1024-1199px) floating hunting-ground toggle when right panel collapsed -->
   <button type="button" id="tablet-mat-fab" class="tablet-mat-fab" data-action="open-materials" hidden>
-    <svg class="ic ic-20"><use href="#ic-package"/></svg>
-    <span>必要素材</span>
+    <svg class="ic ic-20"><use href="#ic-target"/></svg>
+    <span>おすすめ狩場</span>
     <span class="badge-count" id="tablet-mat-badge" hidden>0</span>
   </button>
 
@@ -117,14 +134,14 @@
   <nav class="bottom-nav" id="bottom-nav" aria-label="下部ナビゲーション"></nav>
 
   <!-- Native <dialog> Bottom Sheets / Modals (0KB) -->
-  <dialog id="material-dialog" class="sheet-dialog" aria-label="必要素材ドロワー"></dialog>
+  <dialog id="material-dialog" class="sheet-dialog" aria-label="おすすめの狩場ドロワー"></dialog>
   <dialog id="tips-dialog" class="sheet-dialog" aria-label="ギルド手帳クイック早見"></dialog>
   <dialog id="filter-dialog" class="sheet-dialog" aria-label="装備詳細フィルター"></dialog>
   <dialog id="artian-dialog" class="sheet-dialog" aria-label="アーティア武器編集"></dialog>
 
-  <!-- Native Top-Layer 2-Action Undo Toast (popover="manual" + fallback) -->
+  <!-- Native Top-Layer Undo Toast (popover="manual" + fallback) -->
   <div id="undo-toast" class="undo-toast" popover="manual" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/main.js?v=1.1.0"></script>
 </body>
 </html>
