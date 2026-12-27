@@ -1,9 +1,8 @@
 /**
- * js/views/layeredView.js — Popular Female Layered Armor Library (女性デザイン重ね着ライブラリ)
- * - Tag & search filtering (可愛い / おしゃれ / ガーリー / 和風 / ゴシック / 姫・騎士 / カジュアル etc.)
- * - 5-part equipment recipe with ◆(Type2)/●(Type1)/表示なし badges, dye swatches & howToGet notes
- * - Quoted image URL + source link attribution with automatic Color-Palette Look Plate fallback
- * - 1-tap "未解放パーツをまとめて★目標にする" -> directly feeds Recommended Hunting Grounds!
+ * js/views/layeredView.js — ZOZO / WEAR-Style Female Layered Armor Tile Catalog
+ * - Clean portrait 3:4 lookbook tiles (3-col mobile / 4-col PC) with photo-first hierarchy
+ * - Tap any tile to open rich Detail Sheet (#layered-detail-dialog) with full photo,
+ *   5-part equipment breakdown, dye swatches, source attribution, Hunting Grounds sync & Prev/Next browsing
  * - Infinite expansion via "+ コーデ追加", "複製してアレンジ", Quick Image URL, and Bulk JSON Import/Export
  */
 
@@ -36,17 +35,27 @@ function sanitizeColor(hex, fallback = '#C8A96B') {
   return /^#[0-9a-fA-F]{3,8}$/.test(s) ? s : fallback;
 }
 
+function shortPartName(name) {
+  const s = String(name || '').trim();
+  if (!s || s === '表示なし' || s === 'なし' || s === '—') return '';
+  return s.replace(/[αβγ]$/, '').replace(/(ヘルム|メイル|アーム|コイル|グリーヴ|ブーツ|スーツ|ベスト|コート|グラブ|フット|ボディ|キャップ|バイザー|マスク|バンド)$/, '').trim() || s;
+}
+
 export const layeredView = {
   id: 'layered',
   label: '重ね着コーデ',
   icon: 'ic-sparkle',
-  order: 5,
+  order: 3,
 
   mount(container, ctx) {
     const { store, data, signal } = ctx;
+    const detailDialog = document.getElementById('layered-detail-dialog');
+
     let query = '';
     let activeTag = 'all';
     let filterMode = 'all'; // 'all' | 'fav' | 'worn' | 'custom'
+    let sortMode = 'popular'; // 'popular' | 'new'
+    let activeDetailId = null;
 
     const getCustomIdSet = () => new Set((store.pack.customData?.layered || []).map((x) => x.id));
 
@@ -62,123 +71,145 @@ export const layeredView = {
     const getAllTags = () => {
       const counts = new Map();
       for (const item of data.layered || []) {
-        for (const t of item.tags || []) {
-          counts.set(t, (counts.get(t) || 0) + 1);
-        }
+        for (const t of item.tags || []) counts.set(t, (counts.get(t) || 0) + 1);
       }
       return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
     };
 
-    const renderCards = () => {
+    const getFilteredList = () => {
+      const pack = store.pack;
+      const favSet = new Set(pack.layered?.favoriteIds || []);
+      const wornSet = new Set(pack.layered?.wornIds || []);
+      const customIds = getCustomIdSet();
+      const qLower = query.trim().toLowerCase();
+
+      const arr = [...(data.layered || [])].filter((item) => {
+        if (filterMode === 'fav' && !favSet.has(item.id)) return false;
+        if (filterMode === 'worn' && !wornSet.has(item.id)) return false;
+        if (filterMode === 'custom' && !customIds.has(item.id)) return false;
+        if (activeTag !== 'all' && !(item.tags || []).includes(activeTag)) return false;
+        if (qLower) {
+          const partsTxt = PART_DEFS.map((p) => {
+            const pt = item.parts?.[p.key];
+            return `${pt?.name || ''} ${pt?.howToGet || ''}`;
+          }).join(' ');
+          const hay = `${item.title} ${(item.tags || []).join(' ')} ${item.memo || ''} ${item.sourceName || ''} ${partsTxt}`.toLowerCase();
+          if (!hay.includes(qLower)) return false;
+        }
+        return true;
+      });
+
+      if (sortMode === 'new') {
+        arr.sort((a, b) => (customIds.has(b.id) ? 1 : 0) - (customIds.has(a.id) ? 1 : 0));
+      } else {
+        arr.sort((a, b) => {
+          const favDiff = (favSet.has(b.id) ? 1 : 0) - (favSet.has(a.id) ? 1 : 0);
+          if (favDiff !== 0) return favDiff;
+          return (Number(b.popularity) || 50) - (Number(a.popularity) || 50);
+        });
+      }
+      return arr;
+    };
+
+    const renderDetailModal = (id) => {
+      if (!detailDialog) return;
+      const item = data.byId.layered.get(id);
+      if (!item) {
+        if (detailDialog.open) detailDialog.close();
+        activeDetailId = null;
+        return;
+      }
+      activeDetailId = id;
+
       const pack = store.pack;
       const favSet = new Set(pack.layered?.favoriteIds || []);
       const wornSet = new Set(pack.layered?.wornIds || []);
       const ownedSet = new Set(pack.equipment?.ownedIds || []);
       const wishlist = pack.equipment?.wishlist || {};
       const customIds = getCustomIdSet();
-      const qLower = query.trim().toLowerCase();
 
-      const list = [...(data.layered || [])]
-        .filter((item) => {
-          if (filterMode === 'fav' && !favSet.has(item.id)) return false;
-          if (filterMode === 'worn' && !wornSet.has(item.id)) return false;
-          if (filterMode === 'custom' && !customIds.has(item.id)) return false;
-          if (activeTag !== 'all' && !(item.tags || []).includes(activeTag)) return false;
-          if (qLower) {
-            const partsTxt = PART_DEFS.map((p) => {
-              const pt = item.parts?.[p.key];
-              return `${pt?.name || ''} ${pt?.howToGet || ''}`;
-            }).join(' ');
-            const hay = `${item.title} ${(item.tags || []).join(' ')} ${item.memo || ''} ${item.sourceName || ''} ${partsTxt}`.toLowerCase();
-            if (!hay.includes(qLower)) return false;
-          }
-          return true;
-        })
-        .sort((a, b) => {
-          const favDiff = (favSet.has(b.id) ? 1 : 0) - (favSet.has(a.id) ? 1 : 0);
-          if (favDiff !== 0) return favDiff;
-          return (Number(b.popularity) || 50) - (Number(a.popularity) || 50);
-        });
+      const isFav = favSet.has(item.id);
+      const isWorn = wornSet.has(item.id);
+      const isCustom = customIds.has(item.id);
+      const vis = getEffectiveVisual(item, pack);
+      const c1 = sanitizeColor(item.palette?.[0], '#C8A96B');
+      const c2 = sanitizeColor(item.palette?.[1], '#353238');
 
-      if (!list.length) {
-        return `
-          <div class="empty-state">
-            ${ic('ic-sparkle', 32, 'ic-glyph')}
-            <p>条件に一致する重ね着コーデがありません。</p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-              <button type="button" class="btn-outline" data-lay="reset">フィルタをリセット</button>
-              <button type="button" class="btn-primary" data-lay="add">＋ 新しいコーデを追加</button>
-            </div>
-          </div>
-        `;
-      }
+      const list = getFilteredList();
+      const idx = list.findIndex((x) => x.id === item.id);
+      const prevId = idx > 0 ? list[idx - 1].id : null;
+      const nextId = idx >= 0 && idx < list.length - 1 ? list[idx + 1].id : null;
 
-      return `<div class="layered-grid">${list.map((item) => {
-        const isFav = favSet.has(item.id);
-        const isWorn = wornSet.has(item.id);
-        const isCustom = customIds.has(item.id);
-        const vis = getEffectiveVisual(item, pack);
-        const c1 = sanitizeColor(item.palette?.[0], '#C8A96B');
-        const c2 = sanitizeColor(item.palette?.[1], '#353238');
-
-        // Linked High Rank armors for Recommended Hunting Grounds integration
-        const linkedArmorIds = [];
-        const unownedArmorIds = [];
-        for (const p of PART_DEFS) {
-          const aid = item.parts?.[p.key]?.armorId;
-          if (aid && data.byId.armors.has(aid) && !linkedArmorIds.includes(aid)) {
-            linkedArmorIds.push(aid);
-            if (!ownedSet.has(aid)) unownedArmorIds.push(aid);
-          }
+      const linkedArmorIds = [];
+      const unownedArmorIds = [];
+      for (const p of PART_DEFS) {
+        const aid = item.parts?.[p.key]?.armorId;
+        if (aid && data.byId.armors.has(aid) && !linkedArmorIds.includes(aid)) {
+          linkedArmorIds.push(aid);
+          if (!ownedSet.has(aid)) unownedArmorIds.push(aid);
         }
-        const ownedLinkedCount = linkedArmorIds.length - unownedArmorIds.length;
-        const allUnownedWishlisted = unownedArmorIds.length > 0 && unownedArmorIds.every((id) => Boolean(wishlist[id]));
+      }
+      const ownedLinkedCount = linkedArmorIds.length - unownedArmorIds.length;
+      const allUnownedWishlisted = unownedArmorIds.length > 0 && unownedArmorIds.every((aid) => Boolean(wishlist[aid]));
 
-        return `
-          <article class="layered-card">
-            <div class="layered-visual" style="--lay-c1:${c1};--lay-c2:${c2};">
-              <div class="layered-plate-fallback">
-                <div class="layered-swatches" aria-hidden="true">
-                  <span class="layered-swatch" style="background:${c1};"></span>
-                  <span class="layered-swatch" style="background:${c2};"></span>
-                </div>
-                <div class="layered-plate-meta">
-                  <span class="layered-plate-sub">FEMALE LAYERED LOOK</span>
-                  <span class="layered-plate-hint">右上の 📷 から引用画像URLやスクショを設定できます</span>
-                </div>
+      detailDialog.innerHTML = `
+        <div class="mat-panel-head">
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+            ${prevId ? `<button type="button" class="btn-outline btn-sm" data-ld="nav" data-id="${esc(prevId)}" aria-label="前のコーデ">←</button>` : ''}
+            ${nextId ? `<button type="button" class="btn-outline btn-sm" data-ld="nav" data-id="${esc(nextId)}" aria-label="次のコーデ">→</button>` : ''}
+            <strong style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx >= 0 ? `${idx + 1} / ${list.length}` : 'コーデ詳細'}</strong>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button type="button" class="icon-btn ${isFav ? 'is-fav-ink' : ''}" data-ld="fav" data-id="${esc(item.id)}" aria-pressed="${isFav}" aria-label="お気に入り">
+              ${ic(isFav ? 'ic-heart' : 'ic-heart-o', 20)}
+            </button>
+            <button type="button" class="icon-btn ${isWorn ? 'is-worn-ink' : ''}" data-ld="worn" data-id="${esc(item.id)}" aria-pressed="${isWorn}" aria-label="着用済">
+              ${ic('ic-check', 20)}
+            </button>
+            <button type="button" class="icon-btn" data-ld="close" aria-label="閉じる">${ic('ic-x', 20)}</button>
+          </div>
+        </div>
+
+        <div class="layered-detail-wrap">
+          <div class="layered-detail-hero" style="--lay-c1:${c1};--lay-c2:${c2};">
+            <div class="layered-plate-fallback">
+              <div class="layered-swatches" aria-hidden="true">
+                <span class="layered-swatch" style="background:${c1};"></span>
+                <span class="layered-swatch" style="background:${c2};"></span>
               </div>
-              ${vis.imageUrl ? `<img class="layered-img" src="${esc(vis.imageUrl)}" alt="${esc(item.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true">` : ''}
-              <div class="layered-visual-actions">
-                <button type="button" class="layered-fab-btn ${isFav ? 'is-fav' : ''}" data-lay="fav" data-id="${esc(item.id)}" aria-pressed="${isFav}" aria-label="お気に入り">
-                  ${ic(isFav ? 'ic-heart' : 'ic-heart-o', 18)}
-                </button>
-                <button type="button" class="layered-fab-btn ${isWorn ? 'is-worn' : ''}" data-lay="worn" data-id="${esc(item.id)}" aria-pressed="${isWorn}" aria-label="作成・着用済">
-                  ${ic('ic-check', 18)}
-                </button>
-                <button type="button" class="layered-fab-btn" data-lay="img" data-id="${esc(item.id)}" aria-label="引用画像URLを設定">
-                  ${ic('ic-image', 18)}
-                </button>
+              <div class="layered-plate-meta">
+                <span class="layered-plate-sub">FEMALE LAYERED LOOK</span>
+                <span class="layered-plate-hint">右下の 📷 から画像URL・スクショを変更できます</span>
               </div>
             </div>
+            ${vis.imageUrl ? `<img class="layered-detail-img" src="${esc(vis.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" onerror="this.hidden=true">` : ''}
+            <button type="button" class="layered-detail-cam" data-ld="img" data-id="${esc(item.id)}" aria-label="画像URLを設定">
+              ${ic('ic-image', 16)} 画像設定
+            </button>
+          </div>
 
-            <div class="layered-body">
-              <div class="layered-head">
-                <h2 class="layered-title">${esc(item.title)}</h2>
-                <div class="layered-tags">
-                  ${isCustom ? '<span class="pill pill-inv">マイ追加</span>' : ''}
-                  ${(item.tags || []).map((t) => `<button type="button" class="pill" data-lay="pick-tag" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}
-                </div>
+          <div class="layered-detail-info">
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div class="layered-tags">
+                ${isCustom ? '<span class="pill pill-inv">マイ追加</span>' : ''}
+                ${isWorn ? '<span class="pill pill-owned">✓ 着用済</span>' : ''}
+                ${(item.tags || []).map((t) => `<button type="button" class="pill" data-ld="pick-tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}
               </div>
-
+              <h2 style="font-size:18px;line-height:1.35;">${esc(item.title)}</h2>
               ${vis.sourceName || vis.sourceUrl ? `
                 <div class="layered-source">
-                  <span class="muted">参考・引用元:</span>
+                  <span class="muted">引用元:</span>
                   ${vis.sourceUrl
                     ? `<a href="${esc(vis.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(vis.sourceName || vis.sourceUrl)} ↗</a>`
                     : `<span>${esc(vis.sourceName)}</span>`}
                 </div>
               ` : ''}
+            </div>
 
+            ${item.memo ? `<p class="layered-detail-memo">${esc(item.memo)}</p>` : ''}
+
+            <div>
+              <div class="ticket-label" style="margin-bottom:4px;">着用アイテム（5部位レシピ）</div>
               <div class="layered-parts">
                 ${PART_DEFS.map((p) => {
                   const pt = item.parts?.[p.key] || { name: '—', design: 'type2' };
@@ -210,29 +241,115 @@ export const layeredView = {
                   `;
                 }).join('')}
               </div>
+            </div>
 
-              ${item.memo ? `<p class="layered-memo">${esc(item.memo)}</p>` : ''}
-
-              <div class="layered-foot">
-                ${unownedArmorIds.length > 0 ? `
-                  <button type="button" class="btn-primary btn-sm" style="flex:1;" data-lay="target-armors" data-id="${esc(item.id)}">
-                    ${allUnownedWishlisted ? '★ 目標登録済（狩場を見る）' : `★ 未解放 ${unownedArmorIds.length}部位を目標へ`}
-                  </button>
-                ` : (linkedArmorIds.length > 0
-                  ? `<span class="pill pill-owned tnum">✓ 連動防具 ${ownedLinkedCount}/${linkedArmorIds.length} 解放済</span>`
-                  : '<span class="muted" style="font-size:11px;">イベ・交換・コラボ中心コーデ</span>')}
-                <div style="display:flex;gap:4px;">
-                  <button type="button" class="btn-outline btn-sm" data-lay="clone" data-id="${esc(item.id)}">アレンジ</button>
-                  ${isCustom ? `
-                    <button type="button" class="btn-outline btn-sm" data-lay="edit" data-id="${esc(item.id)}">編集</button>
-                    <button type="button" class="btn-outline btn-sm btn-danger" data-lay="del" data-id="${esc(item.id)}">削除</button>
-                  ` : ''}
-                </div>
+            <div class="layered-detail-actions">
+              ${unownedArmorIds.length > 0 ? `
+                <button type="button" class="btn-primary btn-full" data-ld="target-armors" data-id="${esc(item.id)}">
+                  ${allUnownedWishlisted ? '★ 目標登録済（おすすめの狩場を開く）' : `★ 未解放 ${unownedArmorIds.length}部位を目標へ（狩場連動）`}
+                </button>
+              ` : (linkedArmorIds.length > 0
+                ? `<div class="pill pill-owned tnum" style="justify-content:center;padding:8px;">✓ 連動防具 ${ownedLinkedCount}/${linkedArmorIds.length} 解放済</div>`
+                : '')}
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn-outline btn-sm" style="flex:1;" data-ld="clone" data-id="${esc(item.id)}">複製してアレンジ</button>
+                ${isCustom ? `
+                  <button type="button" class="btn-outline btn-sm" style="flex:1;" data-ld="edit" data-id="${esc(item.id)}">編集</button>
+                  <button type="button" class="btn-outline btn-sm btn-danger" data-ld="del" data-id="${esc(item.id)}">削除</button>
+                ` : ''}
               </div>
             </div>
-          </article>
+          </div>
+        </div>
+      `;
+
+      if (!detailDialog.open) detailDialog.showModal();
+    };
+
+    const renderTiles = () => {
+      const pack = store.pack;
+      const favSet = new Set(pack.layered?.favoriteIds || []);
+      const wornSet = new Set(pack.layered?.wornIds || []);
+      const customIds = getCustomIdSet();
+      const list = getFilteredList();
+
+      if (!list.length) {
+        return `
+          <div class="empty-state">
+            ${ic('ic-sparkle', 32, 'ic-glyph')}
+            <p>条件に一致する重ね着コーデがありません。</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+              <button type="button" class="btn-outline" data-lay="reset">フィルタをリセット</button>
+              <button type="button" class="btn-primary" data-lay="add">＋ 新しいコーデを追加</button>
+            </div>
+          </div>
         `;
-      }).join('')}</div>`;
+      }
+
+      return `
+        <div class="zozo-meta-bar tnum">
+          <span>${list.length} 件のコーデ</span>
+          <div class="seg-group" role="group" aria-label="並び順">
+            <button type="button" class="seg-btn" style="min-height:30px;padding:0 8px;font-size:11px;" data-lay="sort" data-val="popular" aria-pressed="${sortMode === 'popular'}">人気順</button>
+            <button type="button" class="seg-btn" style="min-height:30px;padding:0 8px;font-size:11px;" data-lay="sort" data-val="new" aria-pressed="${sortMode === 'new'}">マイ追加優先</button>
+          </div>
+        </div>
+        <div class="zozo-grid">
+          ${list.map((item) => {
+            const isFav = favSet.has(item.id);
+            const isWorn = wornSet.has(item.id);
+            const isCustom = customIds.has(item.id);
+            const vis = getEffectiveVisual(item, pack);
+            const c1 = sanitizeColor(item.palette?.[0], '#C8A96B');
+            const c2 = sanitizeColor(item.palette?.[1], '#353238');
+
+            // 2 short key pieces for ZOZO-style subtitle (e.g. "ラバラ / ブロッサム")
+            const keyItems = [...new Set([
+              shortPartName(item.parts?.chest?.name),
+              shortPartName(item.parts?.waist?.name),
+              shortPartName(item.parts?.legs?.name)
+            ].filter(Boolean))].slice(0, 2).join(' × ');
+
+            return `
+              <article class="zozo-tile">
+                <div class="zozo-thumb-wrap" style="--lay-c1:${c1};--lay-c2:${c2};">
+                  <button type="button" class="zozo-open-btn" data-lay="open" data-id="${esc(item.id)}" aria-label="${esc(item.title)}の詳細を見る">
+                    <div class="zozo-fallback">
+                      <div class="layered-swatches" aria-hidden="true">
+                        <span class="layered-swatch" style="background:${c1};"></span>
+                        <span class="layered-swatch" style="background:${c2};"></span>
+                      </div>
+                      <span class="zozo-fallback-lbl">${esc(keyItems || 'LAYERED LOOK')}</span>
+                    </div>
+                    ${vis.imageUrl ? `<img class="zozo-img" src="${esc(vis.imageUrl)}" alt="${esc(item.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true">` : ''}
+                    ${(isWorn || isCustom || (item.tags || []).includes('海外コーデ')) ? `
+                      <span class="zozo-corner-badges">
+                        ${isWorn ? '<span class="zozo-badge is-worn">✓済</span>' : ''}
+                        ${isCustom ? '<span class="zozo-badge is-custom">MY</span>' : ''}
+                        ${(item.tags || []).includes('海外コーデ') ? '<span class="zozo-badge is-global">海外</span>' : ''}
+                      </span>
+                    ` : ''}
+                  </button>
+                  <button type="button" class="zozo-fav-btn ${isFav ? 'is-fav' : ''}" data-lay="fav" data-id="${esc(item.id)}" aria-pressed="${isFav}" aria-label="${esc(item.title)}をお気に入り">
+                    ${ic(isFav ? 'ic-heart' : 'ic-heart-o', 16)}
+                  </button>
+                </div>
+                <button type="button" class="zozo-caption" data-lay="open" data-id="${esc(item.id)}">
+                  <div class="zozo-brand-line">${esc((item.tags || []).slice(0, 2).join(' · ') || '女性コーデ')}</div>
+                  <div class="zozo-title">${esc(item.title)}</div>
+                  <div class="zozo-sub-line">
+                    <span class="zozo-dots" aria-hidden="true">
+                      <span class="color-dot" style="background:${c1};"></span>
+                      <span class="color-dot" style="background:${c2};"></span>
+                    </span>
+                    <span class="zozo-key-parts">${esc(keyItems || item.sourceName || '')}</span>
+                  </div>
+                </button>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      `;
     };
 
     const render = () => {
@@ -246,8 +363,8 @@ export const layeredView = {
       container.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <h1>重ね着ライブラリ</h1>
-            <span class="pill tnum">女性デザイン · ${total}選</span>
+            <h1>重ね着カタログ</h1>
+            <span class="pill tnum">女性 · ${total}選</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn-primary btn-sm" data-lay="add">＋ コーデ追加</button>
@@ -258,7 +375,7 @@ export const layeredView = {
         <div class="search-row" style="padding-top:0;padding-bottom:6px;">
           <div class="search-box">
             ${ic('ic-search', 16)}
-            <input type="search" class="search-input" id="lay-search-input" placeholder="コーデ名・着用装備（ラバラ、桜波等）・タグで検索..." value="${esc(query)}">
+            <input type="search" class="search-input" id="lay-search-input" placeholder="コーデ名・装備（ラバラ、桜波等）・タグで検索..." value="${esc(query)}">
           </div>
         </div>
 
@@ -277,15 +394,83 @@ export const layeredView = {
           </div>
         </div>
 
-        <div id="lay-grid-root">${renderCards()}</div>
+        <div id="lay-grid-root">${renderTiles()}</div>
       `;
+
+      if (activeDetailId && detailDialog?.open) {
+        renderDetailModal(activeDetailId);
+      }
+    };
+
+    const toggleFav = (id) => {
+      store.mutate((_, p) => {
+        const set = new Set(p.layered.favoriteIds || []);
+        if (set.has(id)) set.delete(id); else set.add(id);
+        p.layered.favoriteIds = [...set];
+      });
+    };
+
+    const toggleWorn = (id) => {
+      store.mutate((_, p) => {
+        const set = new Set(p.layered.wornIds || []);
+        if (set.has(id)) set.delete(id); else set.add(id);
+        p.layered.wornIds = [...set];
+      });
+    };
+
+    const targetArmors = (id) => {
+      const item = data.byId.layered.get(id);
+      if (!item) return;
+      const ownedSet = new Set(store.pack.equipment.ownedIds || []);
+      const wishlist = store.pack.equipment.wishlist || {};
+      const targetsToAdd = PART_DEFS
+        .map((p) => item.parts?.[p.key]?.armorId)
+        .filter((aid) => aid && data.byId.armors.has(aid) && !ownedSet.has(aid));
+      if (!targetsToAdd.length) return;
+
+      const alreadyAll = targetsToAdd.every((aid) => Boolean(wishlist[aid]));
+      if (alreadyAll) {
+        if (detailDialog?.open) detailDialog.close();
+        ctx.openMaterials();
+        return;
+      }
+      const prev = structuredClone(store.state);
+      store.mutate((_, p) => {
+        for (const aid of targetsToAdd) {
+          if (!p.equipment.ownedIds.includes(aid)) {
+            p.equipment.wishlist[aid] = { priority: 'now' };
+          }
+        }
+      });
+      ctx.toast.showUndo(`「${item.title}」の未解放防具 ${targetsToAdd.length}部位を ★目標に追加しました`, {
+        onUndo: () => store.restoreSnapshot(prev)
+      });
+    };
+
+    const deleteCustom = async (id) => {
+      const prev = structuredClone(store.state);
+      store.mutate((_, p) => {
+        p.customData.layered = (p.customData.layered || []).filter((x) => x.id !== id);
+        p.layered.favoriteIds = (p.layered.favoriteIds || []).filter((x) => x !== id);
+        p.layered.wornIds = (p.layered.wornIds || []).filter((x) => x !== id);
+        delete p.layered.imageOverrides[id];
+      });
+      if (detailDialog?.open) detailDialog.close();
+      activeDetailId = null;
+      await ctx.reloadData();
+      ctx.toast.showUndo('カスタムコーデを削除しました', {
+        onUndo: async () => {
+          store.restoreSnapshot(prev);
+          await ctx.reloadData();
+        }
+      });
     };
 
     render();
     store.subscribe(() => {
       if (document.activeElement?.id === 'lay-search-input') {
         const root = container.querySelector('#lay-grid-root');
-        if (root) { root.innerHTML = renderCards(); return; }
+        if (root) { root.innerHTML = renderTiles(); return; }
       }
       render();
     }, signal);
@@ -294,7 +479,7 @@ export const layeredView = {
       if (e.target.id === 'lay-search-input') {
         query = e.target.value;
         const root = container.querySelector('#lay-grid-root');
-        if (root) root.innerHTML = renderCards();
+        if (root) root.innerHTML = renderTiles();
       }
     }, { signal });
 
@@ -304,80 +489,49 @@ export const layeredView = {
       const act = btn.dataset.lay;
       const id = btn.dataset.id;
 
+      if (act === 'open') { renderDetailModal(id); return; }
+      if (act === 'fav') { toggleFav(id); return; }
       if (act === 'mode') { filterMode = btn.dataset.val; render(); return; }
       if (act === 'tag') { activeTag = btn.dataset.val; render(); return; }
-      if (act === 'pick-tag') { activeTag = activeTag === btn.dataset.tag ? 'all' : btn.dataset.tag; render(); return; }
+      if (act === 'sort') { sortMode = btn.dataset.val; render(); return; }
       if (act === 'reset') { query = ''; activeTag = 'all'; filterMode = 'all'; render(); return; }
-
-      if (act === 'fav') {
-        store.mutate((_, p) => {
-          const set = new Set(p.layered.favoriteIds || []);
-          if (set.has(id)) set.delete(id); else set.add(id);
-          p.layered.favoriteIds = [...set];
-        });
-        return;
-      }
-
-      if (act === 'worn') {
-        store.mutate((_, p) => {
-          const set = new Set(p.layered.wornIds || []);
-          if (set.has(id)) set.delete(id); else set.add(id);
-          p.layered.wornIds = [...set];
-        });
-        return;
-      }
-
-      if (act === 'target-armors') {
-        const item = data.byId.layered.get(id);
-        if (!item) return;
-        const ownedSet = new Set(store.pack.equipment.ownedIds || []);
-        const wishlist = store.pack.equipment.wishlist || {};
-        const targetsToAdd = PART_DEFS
-          .map((p) => item.parts?.[p.key]?.armorId)
-          .filter((aid) => aid && data.byId.armors.has(aid) && !ownedSet.has(aid));
-        if (!targetsToAdd.length) return;
-
-        const alreadyAll = targetsToAdd.every((aid) => Boolean(wishlist[aid]));
-        if (alreadyAll) {
-          ctx.openMaterials();
-          return;
-        }
-        const prev = structuredClone(store.state);
-        store.mutate((_, p) => {
-          for (const aid of targetsToAdd) {
-            if (!p.equipment.ownedIds.includes(aid)) {
-              p.equipment.wishlist[aid] = { priority: 'now' };
-            }
-          }
-        });
-        ctx.toast.showUndo(`「${item.title}」の未解放防具 ${targetsToAdd.length}部位を ★目標に追加しました（おすすめ狩場に反映）`, {
-          onUndo: () => store.restoreSnapshot(prev)
-        });
-        return;
-      }
-
-      if (act === 'del') {
-        const prev = structuredClone(store.state);
-        store.mutate((_, p) => {
-          p.customData.layered = (p.customData.layered || []).filter((x) => x.id !== id);
-          p.layered.favoriteIds = (p.layered.favoriteIds || []).filter((x) => x !== id);
-          p.layered.wornIds = (p.layered.wornIds || []).filter((x) => x !== id);
-          delete p.layered.imageOverrides[id];
-        });
-        await ctx.reloadData();
-        ctx.toast.showUndo('カスタムコーデを削除しました', {
-          onUndo: async () => {
-            store.restoreSnapshot(prev);
-            await ctx.reloadData();
-          }
-        });
-        return;
-      }
-
-      if (act === 'add' || act === 'edit' || act === 'clone' || act === 'img' || act === 'bulk') {
+      if (act === 'add' || act === 'bulk') {
         const { openLayeredModal } = await import('./layeredModal.js');
-        openLayeredModal(ctx, { mode: act, id });
+        openLayeredModal(ctx, { mode: act });
       }
     }, { signal });
+
+    if (detailDialog) {
+      detailDialog.addEventListener('click', async (e) => {
+        if (e.target === detailDialog) { detailDialog.close(); activeDetailId = null; return; }
+        const btn = e.target.closest('button[data-ld]');
+        if (!btn) return;
+        const act = btn.dataset.ld;
+        const id = btn.dataset.id;
+
+        if (act === 'close') { detailDialog.close(); activeDetailId = null; return; }
+        if (act === 'nav') { renderDetailModal(id); return; }
+        if (act === 'fav') { toggleFav(id); return; }
+        if (act === 'worn') { toggleWorn(id); return; }
+        if (act === 'target-armors') { targetArmors(id); return; }
+        if (act === 'pick-tag') {
+          activeTag = btn.dataset.tag;
+          detailDialog.close();
+          activeDetailId = null;
+          render();
+          return;
+        }
+        if (act === 'del') { await deleteCustom(id); return; }
+        if (act === 'img' || act === 'edit' || act === 'clone') {
+          detailDialog.close();
+          const { openLayeredModal } = await import('./layeredModal.js');
+          openLayeredModal(ctx, { mode: act, id });
+        }
+      }, { signal });
+
+      detailDialog.addEventListener('close', () => {
+        activeDetailId = null;
+      }, { signal });
+    }
   }
 };
