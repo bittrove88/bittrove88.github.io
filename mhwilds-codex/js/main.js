@@ -22,7 +22,7 @@ const lazyRoute = (id, label, icon, order, loader, exportName) => ({
 });
 
 const equipmentView = lazyRoute('equipment', '装備コレクション', 'ic-shield', 2, () => import('./views/equipmentView.js'), 'equipmentView');
-const progressView = lazyRoute('progress', '攻略進捗', 'ic-list-checks', 3, () => import('./views/progressView.js'), 'progressView');
+const progressView = lazyRoute('progress', 'クエスト＆進捗', 'ic-list-checks', 3, () => import('./views/progressView.js'), 'progressView');
 const monsterView = lazyRoute('monsters', 'モンスター図鑑', 'ic-book-open', 4, () => import('./views/monsterView.js'), 'monsterView');
 
 const settingsRoute = {
@@ -96,16 +96,16 @@ function buildNavChrome(coreViews) {
   }
 
   if (bottomNav) {
-    const shortLabels = { hub: 'ホーム', equipment: '装備', progress: '進捗', monsters: '図鑑' };
+    const shortLabels = { hub: 'ホーム', equipment: '装備', progress: 'クエスト', monsters: '図鑑' };
     bottomNav.innerHTML = coreViews.map((v) => `
       <button type="button" class="bottom-nav-btn" data-route="${v.id}">
         ${ic(v.icon, 20)}
         <span>${shortLabels[v.id] || esc(v.label)}</span>
       </button>
     `).join('') + `
-      <button type="button" class="bottom-nav-btn" data-action="open-materials">
-        ${ic('ic-package', 20)}
-        <span>素材</span>
+      <button type="button" class="bottom-nav-btn" data-action="open-materials" aria-label="おすすめの狩場">
+        ${ic('ic-target', 20)}
+        <span>狩場</span>
         <span class="bottom-nav-badge" id="bottom-mat-badge" hidden>0</span>
       </button>
     `;
@@ -155,15 +155,15 @@ async function boot() {
 
   const syncChrome = () => {
     const on = store.state.settings.spoilerFilterEnabled;
-    const renderSpoilerBtn = (el) => {
+    const renderStageFilterBtn = (el) => {
       if (!el) return;
       el.setAttribute('aria-pressed', String(on));
       el.innerHTML = on
-        ? `${ic('ic-lock', 14)} <span class="spoiler-label">保護ON</span>`
-        : `${ic('ic-unlock', 14)} <span class="spoiler-label">全表示</span>`;
+        ? `${ic('ic-sliders', 14)} <span class="spoiler-label">進行度絞込</span>`
+        : `${ic('ic-sliders', 14)} <span class="spoiler-label">全装備表示</span>`;
     };
-    renderSpoilerBtn(document.getElementById('mobile-spoiler-btn'));
-    renderSpoilerBtn(document.getElementById('side-spoiler-btn'));
+    renderStageFilterBtn(document.getElementById('mobile-spoiler-btn'));
+    renderStageFilterBtn(document.getElementById('side-spoiler-btn'));
 
     // Storage fallback warning bar (min-height 44px)
     const warnBar = document.getElementById('storage-warn-bar');
@@ -194,7 +194,7 @@ async function boot() {
     }
     if (e.target.closest('#mobile-spoiler-btn, #side-spoiler-btn')) {
       store.mutate((s) => { s.settings.spoilerFilterEnabled = !s.settings.spoilerFilterEnabled; });
-      toast.showSimple(store.state.settings.spoilerFilterEnabled ? '進行度フィルター ON（未到達を保護）' : '進行度フィルター OFF（全ステージ表示中）');
+      toast.showSimple(store.state.settings.spoilerFilterEnabled ? '現在進行度で作れる装備に自動絞り込み ON' : '全ステージの武器・装備を表示中');
       return;
     }
     if (e.target.closest('#storage-export-now')) {

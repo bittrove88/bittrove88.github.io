@@ -3,7 +3,7 @@
  * idAliases resolution, orphaned ID detection & Git-graduated custom cleanup.
  */
 
-const ENTITY_LISTS = ['weapons', 'armors', 'charms', 'decorations', 'monsters', 'materials'];
+const ENTITY_LISTS = ['weapons', 'armors', 'charms', 'decorations', 'monsters', 'materials', 'quests'];
 
 export function mergeEntityList(baseList = [], overlayList = []) {
   const map = new Map();
@@ -45,6 +45,7 @@ export function mergePackLayers(baseData, addonLayers = [], customData = {}) {
     decorations: structuredClone(baseData.decorations || []),
     monsters: structuredClone(baseData.monsters || []),
     materials: structuredClone(baseData.materials || []),
+    quests: structuredClone(baseData.quests || []),
     gitDefinedIds: new Set()
   };
 
@@ -103,7 +104,8 @@ export function mergePackLayers(baseData, addonLayers = [], customData = {}) {
     charms: new Map(merged.charms.map((x) => [x.id, x])),
     decorations: new Map(merged.decorations.map((x) => [x.id, x])),
     monsters: new Map(merged.monsters.map((x) => [x.id, x])),
-    materials: new Map(merged.materials.map((x) => [x.id, x]))
+    materials: new Map(merged.materials.map((x) => [x.id, x])),
+    quests: new Map(merged.quests.map((x) => [x.id, x]))
   };
 
   // Armor series index
@@ -190,8 +192,9 @@ export async function loadGameData(basePackId, enabledAddons = [], customData = 
   const armorFiles = meta.files.armors || [];
 
   // Parallel load all base pack files (zero lazy-load bugs!)
-  const [progress, monsters, materials, tips, charms, decorations, ...rest] = await Promise.all([
+  const [progress, quests, monsters, materials, tips, charms, decorations, ...rest] = await Promise.all([
     fetchJson(`${basePath}/${meta.files.progress}`, v),
+    meta.files.quests ? fetchJson(`${basePath}/${meta.files.quests}`, v) : Promise.resolve([]),
     fetchJson(`${basePath}/${meta.files.monsters}`, v),
     fetchJson(`${basePath}/${meta.files.materials}`, v),
     fetchJson(`${basePath}/${meta.files.tips}`, v),
@@ -218,7 +221,7 @@ export async function loadGameData(basePackId, enabledAddons = [], customData = 
   );
 
   const merged = mergePackLayers(
-    { meta, progress, monsters, materials, tips, weapons, armors, charms, decorations },
+    { meta, progress, quests, monsters, materials, tips, weapons, armors, charms, decorations },
     addonLayers,
     customData
   );

@@ -43,6 +43,7 @@ export function createDefaultPackState() {
       decorations: [],
       monsters: [],
       materials: [],
+      quests: [],
       progress: [],
       tips: []
     }

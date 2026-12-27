@@ -31,6 +31,7 @@ for (const bp of registry.basePacks || []) {
   const basePath = bp.path.replace(/^\.\//, '');
   const meta = readJson(`${basePath}/meta.json`);
   const progress = readJson(`${basePath}/${meta.files.progress}`);
+  const quests = meta.files.quests ? readJson(`${basePath}/${meta.files.quests}`) : [];
   const monsters = readJson(`${basePath}/${meta.files.monsters}`);
   const materials = readJson(`${basePath}/${meta.files.materials}`);
   const tips = readJson(`${basePath}/${meta.files.tips}`);
@@ -62,9 +63,10 @@ for (const bp of registry.basePacks || []) {
   decorations.forEach((x) => registerId('decorations', x.id));
   monsters.forEach((x) => registerId('monsters', x.id));
   materials.forEach((x) => registerId('materials', x.id));
+  quests.forEach((x) => registerId('quests', x.id));
 
   const merged = mergePackLayers(
-    { meta, progress, monsters, materials, tips, weapons, armors, charms, decorations },
+    { meta, progress, quests, monsters, materials, tips, weapons, armors, charms, decorations },
     addons,
     {}
   );
@@ -94,7 +96,7 @@ for (const bp of registry.basePacks || []) {
     }
   }
 
-  // Materials FK + shortest stage map for spoiler check
+  // Materials FK + shortest stage map
   const matMinStage = new Map();
   for (const m of merged.materials) {
     let minOrd = 1;
@@ -114,6 +116,25 @@ for (const bp of registry.basePacks || []) {
     matMinStage.set(m.id, minOrd);
   }
 
+  // Quests FK + Material coverage check
+  const coveredMaterials = new Set();
+  for (const q of merged.quests || []) {
+    checkStage(q.id, q.unlockStage);
+    if (!fieldIds.has(q.field)) errors.push(`[${q.id}] unknown field: ${q.field}`);
+    for (const mid of q.monsterIds || []) {
+      if (!monsterIds.has(mid)) errors.push(`[${q.id}] unknown monsterId: ${mid}`);
+    }
+    for (const matId of q.rewardMaterials || []) {
+      checkMat(q.id, matId);
+      coveredMaterials.add(matId);
+    }
+  }
+  for (const mat of merged.materials) {
+    if (!coveredMaterials.has(mat.id)) {
+      warnings.push(`[QuestCoverage] material ${mat.id} (${mat.name}) is not linked to any quest`);
+    }
+  }
+
   // 4. Weapons FK + DAG cycle check
   for (const w of merged.weapons) {
     checkStage(w.id, w.unlockStage);
@@ -123,7 +144,7 @@ for (const bp of registry.basePacks || []) {
       checkMat(w.id, m.materialId);
       const wOrd = stageOrder.get(w.unlockStage) || 999;
       if ((matMinStage.get(m.materialId) || 1) > wOrd) {
-        warnings.push(`[Spoiler] ${w.id} (${w.unlockStage}) requires later material ${m.materialId}`);
+        warnings.push(`[Stage] ${w.id} (${w.unlockStage}) requires later material ${m.materialId}`);
       }
     }
     // Cycle check
@@ -153,7 +174,7 @@ for (const bp of registry.basePacks || []) {
       checkMat(a.id, m.materialId);
       const aOrd = stageOrder.get(a.unlockStage) || 999;
       if ((matMinStage.get(m.materialId) || 1) > aOrd) {
-        warnings.push(`[Spoiler] ${a.id} (${a.unlockStage}) requires later material ${m.materialId}`);
+        warnings.push(`[Stage] ${a.id} (${a.unlockStage}) requires later material ${m.materialId}`);
       }
     }
   }
@@ -184,7 +205,7 @@ for (const bp of registry.basePacks || []) {
     if (!fieldIds.has(camp.field)) errors.push(`[${camp.id}] unknown field: ${camp.field}`);
   }
 
-  console.log(`Validated pack "${bp.id}": ${merged.weapons.length} weapons, ${merged.armors.length} armors, ${merged.charms.length} charms, ${merged.decorations.length} decorations, ${merged.monsters.length} monsters, ${merged.materials.length} materials.`);
+  console.log(`Validated pack "${bp.id}": ${merged.weapons.length} weapons, ${merged.armors.length} armors, ${merged.charms.length} charms, ${merged.decorations.length} decorations, ${merged.monsters.length} monsters, ${merged.materials.length} materials, ${(merged.quests || []).length} quests.`);
 }
 
 if (warnings.length) {

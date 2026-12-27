@@ -638,9 +638,14 @@
   }
 }
 
-/* Weapon 2-Row Mobile -> 1-Row Ledger >=768px */
+/* Weapon Row (Stats + Inline Target Monsters & Required Materials) */
 .weapon-row {
   padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.weapon-main-row {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -707,14 +712,91 @@
 .sharp-seg { height: 100%; }
 .sharp-lbl { font-size: 11px; font-weight: 700; width: 14px; text-align: center; }
 
+.weapon-hunt-line {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--bg-subtle);
+  border-left: 2px solid var(--accent-guild);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  font-size: 12px;
+}
+.weapon-hunt-monsters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.mon-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 28px;
+  padding: 2px 8px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.mon-link-pill:hover { border-color: var(--accent-guild); }
+.weapon-hunt-mats {
+  color: var(--text-muted);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.hunt-plan-card {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hunt-plan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.hunt-plan-mats {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-left: 2px;
+  font-size: 12px;
+}
+.hunt-plan-mat-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hunt-target-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
 @media (min-width: 768px) {
-  .weapon-row {
+  .weapon-main-row {
     flex-direction: row;
     align-items: center;
     gap: 12px;
   }
   .weapon-top { flex: 1; min-width: 0; }
   .weapon-bottom { flex-shrink: 0; gap: 12px; }
+  .weapon-hunt-line {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .weapon-hunt-mats { text-align: right; }
 }
 
 /* Charm 2-Row Left/Right Stepper */

@@ -1,18 +1,19 @@
 /**
  * js/views/monsterDetail.js — Dynamically imported Monster Detail View
  * - 40px In-Hunt Sticky Summary Bar
- * - Block 1: Target Part-Break Strip + Focus Weak-Point Left-3px Callout
- * - Block 2: 5 Elements / 5 Ailments + [解除早見] 1-tap pill / Items / Hitzones / Fields
- * - Block 3: Drop Materials with IN-PLACE [-][+] stepper + Reverse Equipment Jump
- * - Block 4: Personal Hunt Log (Hunted count, Small/Large Crowns, Memo textarea)
+ * - Block 1: Target Part-Break Strip + Focus Weak-Point Callout
+ * - Block 2: 5 Elements / 5 Ailments + Items / Hitzones
+ * - Block 3: Linked Quests (出現クエスト一覧 with clear checks & obtainable materials)
+ * - Block 4: Drop Materials (highlights ★ target-needed quantities + Reverse Equipment Jump)
+ * - Block 5: Personal Hunt Log (Hunted count, Crowns, Memo)
  */
 
 import { esc, ic, elemIcon, weaknessMark } from '../utils/dom.js';
-import { aggregateRequirements, getMonsterNeededInfo } from '../calculator.js';
-import { adjustMaterialQty } from '../components/actions.js';
+import { aggregateRequirements, getMonsterNeededInfo, getQuestsForMonster, getQuestMaterialIds } from '../calculator.js';
 
 const AILMENT_LABELS = { poison: '毒', sleep: '睡眠', paralysis: '麻痺', blast: '爆破', stun: '気絶' };
 const ELEM_KEYS = ['fire', 'water', 'thunder', 'ice', 'dragon'];
+const QUEST_CAT_LABELS = { free: 'フリー', side: 'サイド', tempered: '歴戦', event: 'イベ・TU', gathering: '採集' };
 
 export function mountMonsterDetail(container, ctx, monsterId) {
   const { store, data, signal, router } = ctx;
@@ -24,21 +25,26 @@ export function mountMonsterDetail(container, ctx, monsterId) {
   }
 
   const dropMats = data.materials.filter((m) => (m.sources || []).some((s) => s.monsterId === mon.id));
-  const countEquipUsing = (matId) => {
-    let n = 0;
+  const monQuests = getQuestsForMonster(mon.id, data);
+
+  const inspectEquipUsing = (matId) => {
+    let wpnCount = 0;
+    let armCount = 0;
     for (const w of data.weapons) {
-      if ([...(w.upgradeMaterials || []), ...(w.craftMaterials || [])].some((x) => x.materialId === matId)) n++;
+      if ([...(w.upgradeMaterials || []), ...(w.craftMaterials || [])].some((x) => x.materialId === matId)) wpnCount++;
     }
     for (const a of data.armors) {
-      if ((a.materials || []).some((x) => x.materialId === matId)) n++;
+      if ((a.materials || []).some((x) => x.materialId === matId)) armCount++;
     }
-    return n;
+    return { total: wpnCount + armCount, defaultCat: wpnCount > 0 ? 'weapons' : 'armors' };
   };
 
   const render = () => {
     const pack = store.pack;
     const reqs = aggregateRequirements(data, pack, 'now');
     const needed = getMonsterNeededInfo(mon.id, data, reqs);
+    const neededMap = new Map(needed.materials.map((m) => [m.materialId, m]));
+    const doneSet = new Set(pack.progress.completedIds || []);
     const note = pack.monsterNotes[mon.id] || { huntedCount: 0, smallCrown: false, largeCrown: false, memo: '' };
     const mainWpnObj = (data.meta.weaponTypes || []).find((w) => w.id === pack.profile.primaryWeapon);
     const mainDmg = mainWpnObj?.dmg || 'slash';
@@ -119,40 +125,75 @@ export function mountMonsterDetail(container, ctx, monsterId) {
         ${mon.tips ? `<p style="font-size:13px;color:var(--text-muted);">${esc(mon.tips)}</p>` : ''}
       </div>
 
-      <!-- Block 3: Drop Materials (In-place [-][+] + Reverse Equipment Jump) -->
-      <div class="sec-head"><h2 class="sec-title">ドロップ素材（その場記録＆逆引き）</h2></div>
+      <!-- Block 3: Linked Quests (出現クエスト＆獲得素材) -->
+      ${monQuests.length ? `
+        <div class="sec-head"><h2 class="sec-title">出現クエスト（狩場・クリア管理）</h2></div>
+        <div class="list-stack">
+          ${monQuests.map((q) => {
+            const checked = doneSet.has(q.id);
+            const fieldName = data.meta.fields?.[q.field]?.name || q.field;
+            const matIds = [...getQuestMaterialIds(q, data)];
+            return `
+              <div class="list-row" style="padding:10px 0;">
+                <div style="display:flex;align-items:flex-start;gap:10px;">
+                  <button type="button" class="check-box" data-md="toggle-quest" data-qid="${esc(q.id)}" aria-pressed="${checked}" aria-label="${esc(q.title)}">
+                    ${checked ? ic('ic-check', 18) : ''}
+                  </button>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                      <span class="pill">${esc(QUEST_CAT_LABELS[q.category] || q.category)} ${esc(q.stars || '')}</span>
+                      <span class="pill">${esc(fieldName)}</span>
+                    </div>
+                    <strong style="font-size:13px;">${esc(q.title)}</strong>
+                    <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                      ${matIds.map((mid) => {
+                        const mat = data.byId.materials.get(mid);
+                        const req = neededMap.get(mid);
+                        if (!mat) return '';
+                        return req
+                          ? `<span class="pill pill-alert tnum">★${esc(mat.name)} ×${req.needed}</span>`
+                          : `<span class="pill">${esc(mat.name)}</span>`;
+                      }).join('')}
+                    </div>
+                    ${q.note ? `<div class="muted" style="font-size:12px;">${esc(q.note)}</div>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : ''}
+
+      <!-- Block 4: Drop Materials -->
+      <div class="sec-head"><h2 class="sec-title">ドロップ素材（目標必要数＆使う装備）</h2></div>
       <div class="list-stack">
         ${dropMats.map((m) => {
           const src = (m.sources || []).find((s) => s.monsterId === mon.id);
-          const qty = Number(pack.materials.ownedQty[m.id] || 0);
-          const eqCount = countEquipUsing(m.id);
+          const reqMat = neededMap.get(m.id);
+          const eqInfo = inspectEquipUsing(m.id);
           return `
             <div class="mat-row">
-              <div class="mat-row-grid">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                 <div style="flex:1;min-width:0;">
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                     <strong style="font-size:13px;">${esc(m.name)}</strong>
+                    ${reqMat ? `<span class="pill pill-alert tnum">目標で必要 ×${reqMat.needed}</span>` : ''}
                     ${src?.part ? `<span class="pill">部位: ${esc(src.part)}</span>` : ''}
                   </div>
                   <div class="muted" style="font-size:12px;margin-top:2px;">${esc(src?.note || '')}</div>
-                  ${eqCount > 0 ? `
-                    <button type="button" class="btn-outline btn-sm" data-md="jump-mat" data-mat="${esc(m.id)}" style="margin-top:6px;">
-                      使う装備 (${eqCount}) →
-                    </button>
-                  ` : ''}
                 </div>
-                <div class="mat-stepper-zone tnum" style="align-items:center;">
-                  <button type="button" class="stepper-btn" data-md="mat-qty" data-mat="${esc(m.id)}" data-delta="-1" aria-label="減らす">−</button>
-                  <span style="min-width:26px;text-align:center;font-weight:700;">${qty}</span>
-                  <button type="button" class="stepper-btn" data-md="mat-qty" data-mat="${esc(m.id)}" data-delta="1" aria-label="増やす">＋</button>
-                </div>
+                ${eqInfo.total > 0 ? `
+                  <button type="button" class="btn-outline btn-sm" data-md="jump-mat" data-mat="${esc(m.id)}" data-cat="${eqInfo.defaultCat}">
+                    使う装備 (${eqInfo.total}) →
+                  </button>
+                ` : ''}
               </div>
             </div>
           `;
         }).join('') || '<div class="empty-state"><p>登録されたドロップ素材がありません。</p></div>'}
       </div>
 
-      <!-- Block 4: Personal Hunt Log -->
+      <!-- Block 5: Personal Hunt Log -->
       <div class="sec-head"><h2 class="sec-title">個人狩猟ログ・立ち回りメモ</h2></div>
       <div style="padding:12px 0;display:flex;flex-direction:column;gap:10px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -184,8 +225,16 @@ export function mountMonsterDetail(container, ctx, monsterId) {
     const act = btn.dataset.md;
     if (act === 'back') { router.navigate('monsters'); return; }
     if (act === 'open-ailments') { ctx.openTips('ailments'); return; }
-    if (act === 'mat-qty') { adjustMaterialQty(ctx, btn.dataset.mat, Number(btn.dataset.delta)); return; }
-    if (act === 'jump-mat') { router.navigate('equipment', { query: { cat: 'armors', material: btn.dataset.mat } }); return; }
+    if (act === 'jump-mat') { router.navigate('equipment', { query: { cat: btn.dataset.cat || 'weapons', material: btn.dataset.mat } }); return; }
+    if (act === 'toggle-quest') {
+      const qid = btn.dataset.qid;
+      store.mutate((_, p) => {
+        const set = new Set(p.progress.completedIds);
+        if (set.has(qid)) set.delete(qid); else set.add(qid);
+        p.progress.completedIds = [...set];
+      });
+      return;
+    }
     if (act === 'hunt') {
       store.mutate((_, p) => {
         const cur = p.monsterNotes[mon.id] || { huntedCount: 0, smallCrown: false, largeCrown: false, memo: '' };
