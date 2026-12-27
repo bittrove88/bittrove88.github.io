@@ -34,6 +34,11 @@ export function createDefaultPackState() {
     },
     materials: { ownedQty: {} },
     monsterNotes: {},       // { [monId]: { huntedCount, smallCrown, largeCrown, memo } }
+    layered: {
+      favoriteIds: [],      // favorited outfit IDs
+      wornIds: [],          // crafted/worn outfit IDs
+      imageOverrides: {}    // { [outfitId]: { imageUrl, sourceName?, sourceUrl? } }
+    },
     favoriteMeals: [],
     customMeals: [],
     customData: {
@@ -44,6 +49,7 @@ export function createDefaultPackState() {
       monsters: [],
       materials: [],
       quests: [],
+      layered: [],
       progress: [],
       tips: []
     }
@@ -94,9 +100,14 @@ function migrateState(saved) {
     p.equipment = { ...pDef.equipment, ...(p.equipment || {}) };
     p.materials = { ...pDef.materials, ...(p.materials || {}) };
     p.monsterNotes = p.monsterNotes || {};
+    p.layered = { ...pDef.layered, ...(p.layered || {}) };
+    p.layered.favoriteIds = Array.isArray(p.layered.favoriteIds) ? p.layered.favoriteIds : [];
+    p.layered.wornIds = Array.isArray(p.layered.wornIds) ? p.layered.wornIds : [];
+    p.layered.imageOverrides = p.layered.imageOverrides && typeof p.layered.imageOverrides === 'object' ? p.layered.imageOverrides : {};
     p.favoriteMeals = Array.isArray(p.favoriteMeals) ? p.favoriteMeals : [];
     p.customMeals = Array.isArray(p.customMeals) ? p.customMeals : [];
     p.customData = { ...pDef.customData, ...(p.customData || {}) };
+    p.customData.layered = Array.isArray(p.customData.layered) ? p.customData.layered : [];
   }
   return next;
 }
@@ -176,6 +187,21 @@ export function smartMergeStates(current, incoming) {
         memo
       };
     }
+
+    // Layered outfits: union favorites, worn, overrides & custom outfits
+    cur.layered = cur.layered || { favoriteIds: [], wornIds: [], imageOverrides: {} };
+    cur.layered.favoriteIds = [...new Set([...(cur.layered.favoriteIds || []), ...(incPack.layered?.favoriteIds || [])])];
+    cur.layered.wornIds = [...new Set([...(cur.layered.wornIds || []), ...(incPack.layered?.wornIds || [])])];
+    cur.layered.imageOverrides = { ...(incPack.layered?.imageOverrides || {}), ...(cur.layered.imageOverrides || {}) };
+    cur.customData.layered = Array.isArray(cur.customData.layered) ? cur.customData.layered : [];
+    const customLayIds = new Set(cur.customData.layered.map((x) => x.id));
+    for (const item of incPack.customData?.layered || []) {
+      if (item?.id && !customLayIds.has(item.id)) {
+        cur.customData.layered.push(structuredClone(item));
+        customLayIds.add(item.id);
+      }
+    }
+
     cur.favoriteMeals = [...new Set([...cur.favoriteMeals, ...(incPack.favoriteMeals || [])])];
   }
   return out;

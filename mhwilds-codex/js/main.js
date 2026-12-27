@@ -22,8 +22,9 @@ const lazyRoute = (id, label, icon, order, loader, exportName) => ({
 });
 
 const equipmentView = lazyRoute('equipment', '装備コレクション', 'ic-shield', 2, () => import('./views/equipmentView.js'), 'equipmentView');
-const progressView = lazyRoute('progress', 'クエスト＆進捗', 'ic-list-checks', 3, () => import('./views/progressView.js'), 'progressView');
-const monsterView = lazyRoute('monsters', 'モンスター図鑑', 'ic-book-open', 4, () => import('./views/monsterView.js'), 'monsterView');
+const layeredView = lazyRoute('layered', '重ね着コーデ', 'ic-sparkle', 3, () => import('./views/layeredView.js'), 'layeredView');
+const progressView = lazyRoute('progress', 'クエスト＆進捗', 'ic-list-checks', 4, () => import('./views/progressView.js'), 'progressView');
+const monsterView = lazyRoute('monsters', 'モンスター図鑑', 'ic-book-open', 5, () => import('./views/monsterView.js'), 'monsterView');
 
 const settingsRoute = {
   id: 'settings',
@@ -96,7 +97,7 @@ function buildNavChrome(coreViews) {
   }
 
   if (bottomNav) {
-    const shortLabels = { hub: 'ホーム', equipment: '装備', progress: 'クエスト', monsters: '図鑑' };
+    const shortLabels = { hub: 'ホーム', equipment: '装備', layered: '重ね着', progress: 'クエ', monsters: '図鑑' };
     bottomNav.innerHTML = coreViews.map((v) => `
       <button type="button" class="bottom-nav-btn" data-route="${v.id}">
         ${ic(v.icon, 20)}
@@ -117,7 +118,7 @@ async function boot() {
 
   const store = new Store();
   const toast = new ToastManager(document.getElementById('undo-toast'));
-  const coreViews = [hubView, equipmentView, progressView, monsterView];
+  const coreViews = [hubView, equipmentView, layeredView, progressView, monsterView];
   const allRoutes = [...coreViews, settingsRoute];
 
   buildNavChrome(coreViews);

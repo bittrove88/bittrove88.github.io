@@ -37,10 +37,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./css/tokens.css?v=1.1.0">
-  <link rel="stylesheet" href="./css/base.css?v=1.1.0">
-  <link rel="stylesheet" href="./css/layout.css?v=1.1.0">
-  <link rel="stylesheet" href="./css/components.css?v=1.1.0">
+  <link rel="stylesheet" href="./css/tokens.css?v=1.2.0">
+  <link rel="stylesheet" href="./css/base.css?v=1.2.0">
+  <link rel="stylesheet" href="./css/layout.css?v=1.2.0">
+  <link rel="stylesheet" href="./css/components.css?v=1.2.0">
 </head>
 <body>
   <!-- file:// protocol self-contained guard (zero external dependencies) -->
@@ -130,7 +130,7 @@
     <span class="badge-count" id="tablet-mat-badge" hidden>0</span>
   </button>
 
-  <!-- Mobile Bottom Thumb Bar (<768px, 5 slots) -->
+  <!-- Mobile Bottom Thumb Bar (<768px, 6 slots) -->
   <nav class="bottom-nav" id="bottom-nav" aria-label="下部ナビゲーション"></nav>
 
   <!-- Native <dialog> Bottom Sheets / Modals (0KB) -->
@@ -138,10 +138,11 @@
   <dialog id="tips-dialog" class="sheet-dialog" aria-label="ギルド手帳クイック早見"></dialog>
   <dialog id="filter-dialog" class="sheet-dialog" aria-label="装備詳細フィルター"></dialog>
   <dialog id="artian-dialog" class="sheet-dialog" aria-label="アーティア武器編集"></dialog>
+  <dialog id="layered-dialog" class="sheet-dialog" aria-label="重ね着コーデ追加・編集"></dialog>
 
   <!-- Native Top-Layer Undo Toast (popover="manual" + fallback) -->
   <div id="undo-toast" class="undo-toast" popover="manual" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=1.1.0"></script>
+  <script type="module" src="./js/main.js?v=1.2.0"></script>
 </body>
 </html>
