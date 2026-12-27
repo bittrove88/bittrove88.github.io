@@ -92,10 +92,11 @@ export const layeredView = {
         for (const t of item.tags || []) counts.set(t, (counts.get(t) || 0) + 1);
       }
       const PRIORITY_TAGS = [
-        '露出高め', 'スカート', 'アサシン', '普段着',
-        '制服・メイド', 'サイバー・SF', 'ケモ耳・冬服', '魔女・ファンタジー',
-        '和風・チャイナ', 'ミリタリー', '水着・リゾート', 'キャラ風',
-        '可愛い', 'セクシー', 'ゴシック', 'クール', 'おしゃれ', 'きれいめ', 'ガーリー', '姫・騎士', '海外コーデ'
+        '可愛い', 'ガーリー', 'エレガント', 'セクシー',
+        'カジュアル', 'ストリート', 'きれいめ', 'スポーティ',
+        'リゾート', 'クール', 'ゴシック', 'アサシン',
+        '制服・メイド', '和風・チャイナ', '魔女・ファンタジー', '姫・騎士',
+        'ケモ耳・冬服', 'ミリタリー', 'サイバー・SF', 'キャラ風', '海外コーデ'
       ];
       return [...counts.keys()].sort((a, b) => {
         const ia = PRIORITY_TAGS.indexOf(a);
@@ -105,6 +106,18 @@ export const layeredView = {
       });
     };
 
+    const SEARCH_SYNONYMS = {
+      'スカート': ['ガーリー', 'エレガント', '制服・メイド', 'ラバラコイル', 'ブロッサム', 'メルホア', 'ダハディラ'],
+      '普段着': ['カジュアル', 'ストリート', 'きれいめ', 'スポーティ'],
+      '私服': ['カジュアル', 'ストリート', 'きれいめ'],
+      '肌見せ': ['セクシー', 'リゾート', 'スポーティ'],
+      'へそ出し': ['セクシー', 'スポーティ', 'チャタメイル', 'ブランゴ'],
+      '水着': ['リゾート', 'クリーク', 'ダイバー'],
+      'ドレス': ['エレガント', 'ゴシック'],
+      '忍者': ['アサシン', '和風・チャイナ'],
+      'くノ一': ['アサシン', '和風・チャイナ']
+    };
+
     const getFilteredList = () => {
       const pack = store.pack;
       const favSet = new Set(pack.layered?.favoriteIds || []);
@@ -112,6 +125,9 @@ export const layeredView = {
       const customIds = getCustomIdSet();
       const codeMap = getCodeMap();
       const qLower = query.trim().toLowerCase();
+      const extraTerms = Object.entries(SEARCH_SYNONYMS)
+        .filter(([k]) => qLower.includes(k))
+        .flatMap(([, vals]) => vals.map((v) => v.toLowerCase()));
 
       const arr = [...(data.layered || [])].filter((item) => {
         if (filterMode === 'fav' && !favSet.has(item.id)) return false;
@@ -125,8 +141,8 @@ export const layeredView = {
             const pt = item.parts?.[p.key];
             return `${pt?.name || ''} ${pt?.howToGet || ''}`;
           }).join(' ');
-          const hay = `${code} ${codeBare} ${item.title} ${(item.tags || []).join(' ')} ${item.memo || ''} ${item.sourceName || ''} ${partsTxt}`.toLowerCase();
-          if (!hay.includes(qLower)) return false;
+          const hay = `${code} ${codeBare} ${item.title} ${(item.tags || []).join(' ')} ${item.cluster || ''} ${item.memo || ''} ${item.sourceName || ''} ${partsTxt}`.toLowerCase();
+          if (!hay.includes(qLower) && !extraTerms.some((t) => hay.includes(t))) return false;
         }
         return true;
       });
@@ -386,7 +402,7 @@ export const layeredView = {
                   </button>
                 </div>
                 <button type="button" class="zozo-caption" data-lay="open" data-id="${esc(item.id)}">
-                  <div class="zozo-brand-line">${esc((item.tags || []).slice(0, 2).join(' · ') || '女性コーデ')}</div>
+                  <div class="zozo-brand-line">${esc((item.tags || []).filter((t) => t !== '海外コーデ').slice(0, 2).join(' · ') || '女性コーデ')}</div>
                   <div class="zozo-title">${esc(item.title)}</div>
                   <div class="zozo-sub-line">
                     <span class="zozo-dots" aria-hidden="true">

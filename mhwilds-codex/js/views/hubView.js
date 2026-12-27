@@ -354,7 +354,7 @@ export const hubView = {
       } else if (act === 'go-equip') {
         router.navigate('equipment', { query: { cat: 'weapons' } });
       } else if (act === 'go-quests') {
-        router.navigate('progress');
+        router.navigate('progress', { query: { tab: 'quests' } });
       } else if (act === 'go-mon') {
         router.navigate('monsters', { param: btn.dataset.mon });
       } else if (act === 'open-mats') {

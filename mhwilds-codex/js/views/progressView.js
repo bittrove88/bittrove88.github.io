@@ -34,7 +34,8 @@ export const progressView = {
     const { store, data, signal, expanded, router } = ctx;
     if (expanded.size === 0) expanded.add('phase_low');
 
-    let tab = 'quests'; // 'quests' | 'story' | 'camps'
+    const qTab = ctx.params?.get('tab');
+    let tab = (qTab === 'quests' || qTab === 'camps' || qTab === 'story') ? qTab : 'story'; // 'story' | 'quests' | 'camps'
     let questCat = 'all';
     let onlyNeeded = false;
     let query = '';
@@ -187,7 +188,8 @@ export const progressView = {
                   <div class="list-stack" style="padding-left:4px;">
                     ${items.map((it) => {
                       const checked = doneSet.has(it.id);
-                      const isCur = it.unlockStage === curStage;
+                      const isSide = ph.id === 'phase_side';
+                      const isCur = !isSide && it.unlockStage === curStage;
                       return `
                         <div class="progress-row">
                           <button type="button" class="check-box" data-pg="toggle-item" data-id="${esc(it.id)}" aria-pressed="${checked}" aria-label="${esc(it.title)}">
@@ -196,11 +198,11 @@ export const progressView = {
                           <div style="flex:1;min-width:0;">
                             <div style="font-size:13px;font-weight:600;${checked ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${esc(it.title)}</div>
                             <div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
-                              <span class="pill">${esc(stageShort(it.unlockStage))}</span>
+                              <span class="pill">${isSide ? `解放目安 ${esc(stageShort(it.unlockStage))}` : esc(stageShort(it.unlockStage))}</span>
                               ${it.priority === 'essential' ? '<span class="pill pill-inv">必須解放</span>' : '<span class="pill">やり込み</span>'}
-                              ${isCur
+                              ${!isSide ? (isCur
                                 ? '<span class="pill pill-owned">現在進行度</span>'
-                                : `<button type="button" class="btn-outline btn-sm" style="min-height:26px;padding:0 8px;font-size:11px;" data-pg="set-stage" data-stage="${esc(it.unlockStage)}">ここまで進めた</button>`}
+                                : `<button type="button" class="btn-outline btn-sm" style="min-height:26px;padding:0 8px;font-size:11px;" data-pg="set-stage" data-stage="${esc(it.unlockStage)}">ここまで進めた</button>`) : ''}
                             </div>
                           </div>
                         </div>
@@ -282,8 +284,8 @@ export const progressView = {
       container.innerHTML = `
         <h1 style="margin-bottom:8px;">クエスト＆進捗</h1>
         <div class="cat-tabs" role="tablist" style="grid-template-columns:repeat(3,minmax(0,1fr));">
-          <button type="button" class="cat-tab tnum" role="tab" data-pg="tab" data-val="quests" aria-selected="${tab === 'quests'}">クエスト (${qDone}/${allQuests.length})</button>
           <button type="button" class="cat-tab tnum" role="tab" data-pg="tab" data-val="story" aria-selected="${tab === 'story'}">ストーリー (${sDone}/${allStory.length})</button>
+          <button type="button" class="cat-tab tnum" role="tab" data-pg="tab" data-val="quests" aria-selected="${tab === 'quests'}">クエスト (${qDone}/${allQuests.length})</button>
           <button type="button" class="cat-tab tnum" role="tab" data-pg="tab" data-val="camps" aria-selected="${tab === 'camps'}">キャンプ (${actSet.size})</button>
         </div>
         ${bodyHtml}
@@ -326,11 +328,10 @@ export const progressView = {
       });
     }, { signal });
 
-    const allStageItems = [
-      ...(data.progress?.phases || []).flatMap((ph) => ph.items || []),
-      ...(data.quests || [])
-    ];
-    const itemStageById = new Map(allStageItems.filter((it) => it.unlockStage).map((it) => [it.id, it.unlockStage]));
+    const mainStoryItems = (data.progress?.phases || [])
+      .filter((ph) => ph.id !== 'phase_side')
+      .flatMap((ph) => ph.items || []);
+    const itemStageById = new Map(mainStoryItems.filter((it) => it.unlockStage).map((it) => [it.id, it.unlockStage]));
 
     container.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-pg]');

@@ -79,7 +79,7 @@ export class MaterialPanelController {
       }
       if (act === 'go-quests') {
         if (isDialog) this.closeDrawer();
-        this.ctx.router.navigate('progress');
+        this.ctx.router.navigate('progress', { query: { tab: 'quests' } });
         return;
       }
       if (act === 'go-equipment') {
