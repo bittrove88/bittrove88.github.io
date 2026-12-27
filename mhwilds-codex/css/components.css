@@ -1142,10 +1142,21 @@ dialog.sheet-dialog[open] {
   display: flex;
   flex-direction: column;
 }
+dialog.sheet-dialog[open]::before {
+  content: "";
+  display: block;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-control);
+  margin: 8px auto 0;
+}
 dialog.sheet-dialog > .mat-panel-head {
   position: static;
   flex: 0 0 auto;
   z-index: 2;
+  touch-action: none;
 }
 dialog.sheet-dialog > .mat-panel-body,
 dialog.sheet-dialog > .sheet-scroll-body {
@@ -1168,6 +1179,12 @@ dialog.sheet-dialog::backdrop {
     max-height: 84dvh;
     border: 1px solid var(--border-control);
     border-radius: var(--radius-sheet);
+  }
+  dialog.sheet-dialog[open]::before {
+    display: none;
+  }
+  dialog.sheet-dialog > .mat-panel-head {
+    touch-action: auto;
   }
 }
 
