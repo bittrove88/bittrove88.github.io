@@ -458,11 +458,44 @@ export const layeredView = {
     };
 
     const toggleFav = (id) => {
+      const item = data.byId.layered.get(id);
+      const alreadyFav = (store.pack.layered?.favoriteIds || []).includes(id);
+
+      if (alreadyFav) {
+        store.mutate((_, p) => {
+          p.layered.favoriteIds = (p.layered.favoriteIds || []).filter((x) => x !== id);
+        });
+        return;
+      }
+
+      const ownedSet = new Set(store.pack.equipment?.ownedIds || []);
+      const wishlist = store.pack.equipment?.wishlist || {};
+      const linkedArmorIds = item
+        ? [...new Set(PART_DEFS.map((p) => item.parts?.[p.key]?.armorId).filter((aid) => aid && data.byId.armors.has(aid)))]
+        : [];
+      const toAddTarget = linkedArmorIds.filter((aid) => !ownedSet.has(aid) && !wishlist[aid]);
+
+      const prev = structuredClone(store.state);
       store.mutate((_, p) => {
         const set = new Set(p.layered.favoriteIds || []);
-        if (set.has(id)) set.delete(id); else set.add(id);
+        set.add(id);
         p.layered.favoriteIds = [...set];
+        for (const aid of toAddTarget) {
+          if (!p.equipment.ownedIds.includes(aid)) {
+            p.equipment.wishlist[aid] = { priority: 'now' };
+          }
+        }
       });
+
+      if (toAddTarget.length > 0) {
+        ctx.toast.showUndo(`♥ お気に入り＆未所持防具 ${toAddTarget.length}部位を ★目標に追加しました`, {
+          onUndo: () => store.restoreSnapshot(prev)
+        });
+      } else if (linkedArmorIds.length > 0) {
+        ctx.toast.showSimple('♥ お気に入りに登録しました（連動防具は目標/所持済）');
+      } else {
+        ctx.toast.showSimple('♥ お気に入りに登録しました');
+      }
     };
 
     const toggleWorn = (id) => {

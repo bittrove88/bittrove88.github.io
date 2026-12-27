@@ -89,12 +89,22 @@ export const equipmentView = {
 
     const renderFilterDialog = () => {
       const skills = Object.entries(data.meta.skills || {});
+      const stages = data.meta.stages || [];
+      const curStage = store.pack.profile.currentStage || 'ch1';
       filterDialog.innerHTML = `
         <div class="mat-panel-head">
           <strong>装備詳細フィルター</strong>
           <button type="button" class="icon-btn" data-f="close" aria-label="閉じる">${ic('ic-x', 20)}</button>
         </div>
         <div class="mat-panel-body">
+          <div>
+            <label>
+              <span class="ticket-label">現在の進行度（「今作れる装備のみ」の基準）</span>
+              <select class="field-select" id="f-stage-select">
+                ${stages.map((s) => `<option value="${esc(s.id)}" ${s.id === curStage ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
+              </select>
+            </label>
+          </div>
           <div>
             <div class="ticket-label">装備ステータス（未所持 / 目標 / 所持）</div>
             <div class="stage-grid">
@@ -166,6 +176,8 @@ export const equipmentView = {
       if (e.target.id === 'f-skill-select') {
         ui.skillFilter = e.target.value;
         render();
+      } else if (e.target.id === 'f-stage-select') {
+        store.mutate((_, p) => { p.profile.currentStage = e.target.value; });
       }
     };
     filterDialog.addEventListener('click', onFilterClick, { signal });
@@ -716,8 +728,9 @@ export const equipmentView = {
       }
       if (ui.cat === 'decorations' && ui.decoTypeFilter !== 'all') pills.push({ key: 'decoType', label: ui.decoTypeFilter === 'weapon' ? '武器珠' : '防具珠' });
 
-      const curStageObj = (data.meta.stages || []).find((s) => s.id === store.pack.profile.currentStage);
-      const stageShort = (curStageObj?.label || 'Ch.1').split(' ')[0];
+      const curStage = store.pack.profile.currentStage || 'ch1';
+      const stageShort = stageShortById(curStage);
+      const stages = data.meta.stages || [];
 
       const pack = store.pack;
       const ownedSet = new Set(pack.equipment.ownedIds);
@@ -736,6 +749,9 @@ export const equipmentView = {
           <button type="button" class="quick-chip" data-eq="toggle-craftable" aria-pressed="${ui.craftableOnly}">
             ${ui.craftableOnly ? `✓ ${esc(stageShort)}で作れる装備のみ` : `今作れる装備のみ (${esc(stageShort)})`}
           </button>
+          <select class="quick-stage-select" id="eq-stage-select" aria-label="進行度ステージ切替">
+            ${stages.map((s) => `<option value="${esc(s.id)}" ${s.id === curStage ? 'selected' : ''}>進行:${esc(stageShortById(s.id))}</option>`).join('')}
+          </select>
         </div>
       ` : '';
 
@@ -830,6 +846,14 @@ export const equipmentView = {
         ui.query = e.target.value;
         const root = container.querySelector('#eq-list-root');
         if (root) root.innerHTML = renderList();
+      }
+    }, { signal });
+
+    container.addEventListener('change', (e) => {
+      if (e.target.id === 'eq-stage-select') {
+        const nextStage = e.target.value;
+        store.mutate((_, p) => { p.profile.currentStage = nextStage; });
+        ctx.toast.showSimple(`進行度を ${stageShortById(nextStage)} に更新しました`);
       }
     }, { signal });
 
