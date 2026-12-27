@@ -83,7 +83,7 @@ export class Router {
       return;
     }
 
-    const numRoutes = ['progress', 'hub', 'equipment', 'layered', 'monsters'];
+    const numRoutes = ['hub', 'progress', 'equipment', 'layered', 'monsters'];
     const idx = Number(e.key) - 1;
     if (idx >= 0 && idx < numRoutes.length && !e.ctrlKey && !e.metaKey && !e.altKey) {
       this.navigate(numRoutes[idx]);
