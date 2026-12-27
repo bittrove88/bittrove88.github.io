@@ -119,6 +119,9 @@ export const layeredView = {
         activeDetailId = null;
         return;
       }
+      const prevScroll = activeDetailId === id
+        ? (detailDialog.querySelector('.sheet-scroll-body')?.scrollTop || 0)
+        : 0;
       activeDetailId = id;
 
       const pack = store.pack;
@@ -170,93 +173,95 @@ export const layeredView = {
           </div>
         </div>
 
-        <div class="layered-detail-wrap">
-          <div class="layered-detail-hero" style="--lay-c1:${c1};--lay-c2:${c2};">
-            <div class="layered-plate-fallback">
-              <div class="layered-swatches" aria-hidden="true">
-                <span class="layered-swatch" style="background:${c1};"></span>
-                <span class="layered-swatch" style="background:${c2};"></span>
-              </div>
-              <div class="layered-plate-meta">
-                <span class="layered-plate-sub">FEMALE LAYERED LOOK</span>
-                <span class="layered-plate-hint">右下の 📷 から画像URL・スクショを変更できます</span>
-              </div>
-            </div>
-            ${vis.imageUrl ? `<img class="layered-detail-img" src="${esc(vis.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" onerror="this.hidden=true">` : ''}
-            <button type="button" class="layered-detail-cam" data-ld="img" data-id="${esc(item.id)}" aria-label="画像URLを設定">
-              ${ic('ic-image', 16)} 画像設定
-            </button>
-          </div>
-
-          <div class="layered-detail-info">
-            <div style="display:flex;flex-direction:column;gap:6px;">
-              <div class="layered-tags">
-                ${isCustom ? '<span class="pill pill-inv">マイ追加</span>' : ''}
-                ${isWorn ? '<span class="pill pill-owned">✓ 着用済</span>' : ''}
-                ${(item.tags || []).map((t) => `<button type="button" class="pill" data-ld="pick-tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}
-              </div>
-              <h2 style="font-size:18px;line-height:1.35;">${esc(item.title)}</h2>
-              ${vis.sourceName || vis.sourceUrl ? `
-                <div class="layered-source">
-                  <span class="muted">引用元:</span>
-                  ${vis.sourceUrl
-                    ? `<a href="${esc(vis.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(vis.sourceName || vis.sourceUrl)} ↗</a>`
-                    : `<span>${esc(vis.sourceName)}</span>`}
+        <div class="sheet-scroll-body">
+          <div class="layered-detail-wrap">
+            <div class="layered-detail-hero" style="--lay-c1:${c1};--lay-c2:${c2};">
+              <div class="layered-plate-fallback">
+                <div class="layered-swatches" aria-hidden="true">
+                  <span class="layered-swatch" style="background:${c1};"></span>
+                  <span class="layered-swatch" style="background:${c2};"></span>
                 </div>
-              ` : ''}
-            </div>
-
-            ${item.memo ? `<p class="layered-detail-memo">${esc(item.memo)}</p>` : ''}
-
-            <div>
-              <div class="ticket-label" style="margin-bottom:4px;">着用アイテム（5部位レシピ）</div>
-              <div class="layered-parts">
-                ${PART_DEFS.map((p) => {
-                  const pt = item.parts?.[p.key] || { name: '—', design: 'type2' };
-                  const dm = DESIGN_META[pt.design] || DESIGN_META.type2;
-                  const hasArmor = Boolean(pt.armorId && data.byId.armors.has(pt.armorId));
-                  const armOwned = hasArmor && ownedSet.has(pt.armorId);
-                  const armTarget = hasArmor && !armOwned && Boolean(wishlist[pt.armorId]);
-                  const pc1 = sanitizeColor(pt.color1, c1);
-                  const pc2 = sanitizeColor(pt.color2, c2);
-
-                  return `
-                    <div class="layered-part-row">
-                      <span class="layered-part-lbl">${ic(p.icon, 14, 'ic-glyph')} ${p.label}</span>
-                      <div class="layered-part-main">
-                        <div class="layered-part-name-line">
-                          <strong class="layered-part-name">${esc(pt.name)}</strong>
-                          <span class="pill" title="${esc(dm.label)}">${esc(dm.short)}</span>
-                          ${armOwned ? '<span class="pill pill-owned">✓済</span>' : (armTarget ? '<span class="pill pill-alert">★目標</span>' : '')}
-                        </div>
-                        ${pt.howToGet ? `<div class="muted" style="font-size:11px;">${esc(pt.howToGet)}</div>` : ''}
-                      </div>
-                      ${pt.design !== 'hidden' ? `
-                        <span class="layered-part-colors" title="着彩1 / 着彩2">
-                          <span class="color-dot" style="background:${pc1};"></span>
-                          <span class="color-dot" style="background:${pc2};"></span>
-                        </span>
-                      ` : ''}
-                    </div>
-                  `;
-                }).join('')}
+                <div class="layered-plate-meta">
+                  <span class="layered-plate-sub">FEMALE LAYERED LOOK</span>
+                  <span class="layered-plate-hint">右下の 📷 から画像URL・スクショを変更できます</span>
+                </div>
               </div>
+              ${vis.imageUrl ? `<img class="layered-detail-img" src="${esc(vis.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" onerror="this.hidden=true">` : ''}
+              <button type="button" class="layered-detail-cam" data-ld="img" data-id="${esc(item.id)}" aria-label="画像URLを設定">
+                ${ic('ic-image', 16)} 画像設定
+              </button>
             </div>
 
-            <div class="layered-detail-actions">
-              ${unownedArmorIds.length > 0 ? `
-                <button type="button" class="btn-primary btn-full" data-ld="target-armors" data-id="${esc(item.id)}">
-                  ${allUnownedWishlisted ? '★ 目標登録済（おすすめの狩場を開く）' : `★ 未解放 ${unownedArmorIds.length}部位を目標へ（狩場連動）`}
-                </button>
-              ` : (linkedArmorIds.length > 0
-                ? `<div class="pill pill-owned tnum" style="justify-content:center;padding:8px;">✓ 連動防具 ${ownedLinkedCount}/${linkedArmorIds.length} 解放済</div>`
-                : '')}
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn-outline btn-sm" style="flex:1;" data-ld="clone" data-id="${esc(item.id)}">複製してアレンジ</button>
-                ${isCustom ? `
-                  <button type="button" class="btn-outline btn-sm" style="flex:1;" data-ld="edit" data-id="${esc(item.id)}">編集</button>
-                  <button type="button" class="btn-outline btn-sm btn-danger" data-ld="del" data-id="${esc(item.id)}">削除</button>
+            <div class="layered-detail-info">
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div class="layered-tags">
+                  ${isCustom ? '<span class="pill pill-inv">マイ追加</span>' : ''}
+                  ${isWorn ? '<span class="pill pill-owned">✓ 着用済</span>' : ''}
+                  ${(item.tags || []).map((t) => `<button type="button" class="pill" data-ld="pick-tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}
+                </div>
+                <h2 style="font-size:18px;line-height:1.35;">${esc(item.title)}</h2>
+                ${vis.sourceName || vis.sourceUrl ? `
+                  <div class="layered-source">
+                    <span class="muted">引用元:</span>
+                    ${vis.sourceUrl
+                      ? `<a href="${esc(vis.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(vis.sourceName || vis.sourceUrl)} ↗</a>`
+                      : `<span>${esc(vis.sourceName)}</span>`}
+                  </div>
                 ` : ''}
+              </div>
+
+              ${item.memo ? `<p class="layered-detail-memo">${esc(item.memo)}</p>` : ''}
+
+              <div>
+                <div class="ticket-label" style="margin-bottom:4px;">着用アイテム（5部位レシピ）</div>
+                <div class="layered-parts">
+                  ${PART_DEFS.map((p) => {
+                    const pt = item.parts?.[p.key] || { name: '—', design: 'type2' };
+                    const dm = DESIGN_META[pt.design] || DESIGN_META.type2;
+                    const hasArmor = Boolean(pt.armorId && data.byId.armors.has(pt.armorId));
+                    const armOwned = hasArmor && ownedSet.has(pt.armorId);
+                    const armTarget = hasArmor && !armOwned && Boolean(wishlist[pt.armorId]);
+                    const pc1 = sanitizeColor(pt.color1, c1);
+                    const pc2 = sanitizeColor(pt.color2, c2);
+
+                    return `
+                      <div class="layered-part-row">
+                        <span class="layered-part-lbl">${ic(p.icon, 14, 'ic-glyph')} ${p.label}</span>
+                        <div class="layered-part-main">
+                          <div class="layered-part-name-line">
+                            <strong class="layered-part-name">${esc(pt.name)}</strong>
+                            <span class="pill" title="${esc(dm.label)}">${esc(dm.short)}</span>
+                            ${armOwned ? '<span class="pill pill-owned">✓済</span>' : (armTarget ? '<span class="pill pill-alert">★目標</span>' : '')}
+                          </div>
+                          ${pt.howToGet ? `<div class="muted" style="font-size:11px;">${esc(pt.howToGet)}</div>` : ''}
+                        </div>
+                        ${pt.design !== 'hidden' ? `
+                          <span class="layered-part-colors" title="着彩1 / 着彩2">
+                            <span class="color-dot" style="background:${pc1};"></span>
+                            <span class="color-dot" style="background:${pc2};"></span>
+                          </span>
+                        ` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="layered-detail-actions">
+                ${unownedArmorIds.length > 0 ? `
+                  <button type="button" class="btn-primary btn-full" data-ld="target-armors" data-id="${esc(item.id)}">
+                    ${allUnownedWishlisted ? '★ 目標登録済（おすすめの狩場を開く）' : `★ 未解放 ${unownedArmorIds.length}部位を目標へ（狩場連動）`}
+                  </button>
+                ` : (linkedArmorIds.length > 0
+                  ? `<div class="pill pill-owned tnum" style="justify-content:center;padding:8px;">✓ 連動防具 ${ownedLinkedCount}/${linkedArmorIds.length} 解放済</div>`
+                  : '')}
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn-outline btn-sm" style="flex:1;" data-ld="clone" data-id="${esc(item.id)}">複製してアレンジ</button>
+                  ${isCustom ? `
+                    <button type="button" class="btn-outline btn-sm" style="flex:1;" data-ld="edit" data-id="${esc(item.id)}">編集</button>
+                    <button type="button" class="btn-outline btn-sm btn-danger" data-ld="del" data-id="${esc(item.id)}">削除</button>
+                  ` : ''}
+                </div>
               </div>
             </div>
           </div>
@@ -264,6 +269,8 @@ export const layeredView = {
       `;
 
       if (!detailDialog.open) detailDialog.showModal();
+      const scrollEl = detailDialog.querySelector('.sheet-scroll-body');
+      if (scrollEl) scrollEl.scrollTop = prevScroll;
     };
 
     const renderTiles = () => {
