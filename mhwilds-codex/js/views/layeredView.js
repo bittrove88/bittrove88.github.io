@@ -59,6 +59,24 @@ export const layeredView = {
 
     const getCustomIdSet = () => new Set((store.pack.customData?.layered || []).map((x) => x.id));
 
+    // Build stable sequential display code (#001..#414 for built-ins, MY-01.. for custom)
+    const getCodeMap = () => {
+      const customIds = getCustomIdSet();
+      const map = new Map();
+      let builtinIdx = 1;
+      let customIdx = 1;
+      for (const item of data.layered || []) {
+        if (customIds.has(item.id)) {
+          map.set(item.id, `MY-${String(customIdx++).padStart(2, '0')}`);
+        } else {
+          const n = Number(item.clusterOrder) || builtinIdx;
+          map.set(item.id, `#${String(n).padStart(3, '0')}`);
+          builtinIdx++;
+        }
+      }
+      return map;
+    };
+
     const getEffectiveVisual = (item, pack) => {
       const ov = pack.layered?.imageOverrides?.[item.id];
       return {
@@ -92,6 +110,7 @@ export const layeredView = {
       const favSet = new Set(pack.layered?.favoriteIds || []);
       const wornSet = new Set(pack.layered?.wornIds || []);
       const customIds = getCustomIdSet();
+      const codeMap = getCodeMap();
       const qLower = query.trim().toLowerCase();
 
       const arr = [...(data.layered || [])].filter((item) => {
@@ -100,11 +119,13 @@ export const layeredView = {
         if (filterMode === 'custom' && !customIds.has(item.id)) return false;
         if (activeTag !== 'all' && !(item.tags || []).includes(activeTag)) return false;
         if (qLower) {
+          const code = (codeMap.get(item.id) || '').toLowerCase();
+          const codeBare = code.replace(/^#0*/, '');
           const partsTxt = PART_DEFS.map((p) => {
             const pt = item.parts?.[p.key];
             return `${pt?.name || ''} ${pt?.howToGet || ''}`;
           }).join(' ');
-          const hay = `${item.title} ${(item.tags || []).join(' ')} ${item.memo || ''} ${item.sourceName || ''} ${partsTxt}`.toLowerCase();
+          const hay = `${code} ${codeBare} ${item.title} ${(item.tags || []).join(' ')} ${item.memo || ''} ${item.sourceName || ''} ${partsTxt}`.toLowerCase();
           if (!hay.includes(qLower)) return false;
         }
         return true;
@@ -157,6 +178,8 @@ export const layeredView = {
       const c2 = sanitizeColor(item.palette?.[1], '#353238');
 
       const list = getFilteredList();
+      const codeMap = getCodeMap();
+      const itemCode = codeMap.get(item.id) || '';
       const idx = list.findIndex((x) => x.id === item.id);
       const prevId = idx > 0 ? list[idx - 1].id : null;
       const nextId = idx >= 0 && idx < list.length - 1 ? list[idx + 1].id : null;
@@ -178,7 +201,7 @@ export const layeredView = {
           <div style="display:flex;align-items:center;gap:6px;min-width:0;">
             ${prevId ? `<button type="button" class="btn-outline btn-sm" data-ld="nav" data-id="${esc(prevId)}" aria-label="前のコーデ">←</button>` : ''}
             ${nextId ? `<button type="button" class="btn-outline btn-sm" data-ld="nav" data-id="${esc(nextId)}" aria-label="次のコーデ">→</button>` : ''}
-            <strong style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx >= 0 ? `${idx + 1} / ${list.length}` : 'コーデ詳細'}</strong>
+            <strong class="tnum" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(itemCode)}${idx >= 0 ? ` (${idx + 1}/${list.length})` : ''}</strong>
           </div>
           <div style="display:flex;align-items:center;gap:4px;">
             <button type="button" class="icon-btn ${isFav ? 'is-fav-ink' : ''}" data-ld="fav" data-id="${esc(item.id)}" aria-pressed="${isFav}" aria-label="お気に入り">
@@ -213,6 +236,7 @@ export const layeredView = {
             <div class="layered-detail-info">
               <div style="display:flex;flex-direction:column;gap:6px;">
                 <div class="layered-tags">
+                  ${itemCode ? `<span class="pill pill-inv tnum">${esc(itemCode)}</span>` : ''}
                   ${isCustom ? '<span class="pill pill-inv">マイ追加</span>' : ''}
                   ${isWorn ? '<span class="pill pill-owned">✓ 着用済</span>' : ''}
                   ${(item.tags || []).map((t) => `<button type="button" class="pill" data-ld="pick-tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}
@@ -296,6 +320,7 @@ export const layeredView = {
       const favSet = new Set(pack.layered?.favoriteIds || []);
       const wornSet = new Set(pack.layered?.wornIds || []);
       const customIds = getCustomIdSet();
+      const codeMap = getCodeMap();
       const list = getFilteredList();
 
       if (!list.length) {
@@ -325,6 +350,7 @@ export const layeredView = {
             const isFav = favSet.has(item.id);
             const isWorn = wornSet.has(item.id);
             const isCustom = customIds.has(item.id);
+            const itemCode = codeMap.get(item.id) || '';
             const vis = getEffectiveVisual(item, pack);
             const c1 = sanitizeColor(item.palette?.[0], '#C8A96B');
             const c2 = sanitizeColor(item.palette?.[1], '#353238');
@@ -339,7 +365,7 @@ export const layeredView = {
             return `
               <article class="zozo-tile">
                 <div class="zozo-thumb-wrap" style="--lay-c1:${c1};--lay-c2:${c2};">
-                  <button type="button" class="zozo-open-btn" data-lay="open" data-id="${esc(item.id)}" aria-label="${esc(item.title)}の詳細を見る">
+                  <button type="button" class="zozo-open-btn" data-lay="open" data-id="${esc(item.id)}" aria-label="${esc(itemCode)} ${esc(item.title)}の詳細を見る">
                     <div class="zozo-fallback">
                       <div class="layered-swatches" aria-hidden="true">
                         <span class="layered-swatch" style="background:${c1};"></span>
@@ -347,14 +373,13 @@ export const layeredView = {
                       </div>
                       <span class="zozo-fallback-lbl">${esc(keyItems || 'LAYERED LOOK')}</span>
                     </div>
-                    ${vis.imageUrl ? `<img class="zozo-img" src="${esc(vis.imageUrl)}" alt="${esc(item.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true">` : ''}
-                    ${(isWorn || isCustom || (item.tags || []).includes('海外コーデ')) ? `
-                      <span class="zozo-corner-badges">
-                        ${isWorn ? '<span class="zozo-badge is-worn">✓済</span>' : ''}
-                        ${isCustom ? '<span class="zozo-badge is-custom">MY</span>' : ''}
-                        ${(item.tags || []).includes('海外コーデ') ? '<span class="zozo-badge is-global">海外</span>' : ''}
-                      </span>
-                    ` : ''}
+                    ${vis.imageUrl ? `<img class="zozo-img" src="${esc(vis.imageUrl)}" alt="${esc(item.title)}"${item.imagePos ? ` style="object-position:${esc(item.imagePos)};"` : ''} loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true">` : ''}
+                    <span class="zozo-corner-badges">
+                      ${itemCode ? `<span class="zozo-badge is-num">${esc(itemCode)}</span>` : ''}
+                      ${isWorn ? '<span class="zozo-badge is-worn">✓済</span>' : ''}
+                      ${isCustom ? '<span class="zozo-badge is-custom">MY</span>' : ''}
+                      ${(item.tags || []).includes('海外コーデ') ? '<span class="zozo-badge is-global">海外</span>' : ''}
+                    </span>
                   </button>
                   <button type="button" class="zozo-fav-btn ${isFav ? 'is-fav' : ''}" data-lay="fav" data-id="${esc(item.id)}" aria-pressed="${isFav}" aria-label="${esc(item.title)}をお気に入り">
                     ${ic(isFav ? 'ic-heart' : 'ic-heart-o', 16)}
@@ -405,7 +430,7 @@ export const layeredView = {
         <div class="search-row" style="padding-top:0;padding-bottom:6px;">
           <div class="search-box">
             ${ic('ic-search', 16)}
-            <input type="search" class="search-input" id="lay-search-input" placeholder="コーデ名・装備（ラバラ、桜波等）・タグで検索..." value="${esc(query)}">
+            <input type="search" class="search-input" id="lay-search-input" placeholder="番号(#042)・コーデ名・装備（ラバラ等）・タグで検索..." value="${esc(query)}">
           </div>
         </div>
 

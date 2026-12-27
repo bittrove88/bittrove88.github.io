@@ -9,10 +9,10 @@ import { Store, KEY_STATE } from './store.js';
 import { loadGameData, findOrphanedIds } from './dataLoader.js';
 import { Router } from './router.js';
 import { ToastManager } from './components/toast.js';
-import { MaterialPanelController } from './components/materialDrawer.js?v=1.4.0';
-import { hubView } from './views/hubView.js?v=1.4.0';
+import { MaterialPanelController } from './components/materialDrawer.js?v=1.4.1';
+import { hubView } from './views/hubView.js?v=1.4.1';
 import { esc, ic } from './utils/dom.js';
-import { initAllSheetSwipes } from './utils/sheetSwipe.js?v=1.4.0';
+import { initAllSheetSwipes } from './utils/sheetSwipe.js?v=1.4.1';
 
 const lazyRoute = (id, label, icon, order, loader, exportName) => ({
   id, label, icon, order,
@@ -22,8 +22,8 @@ const lazyRoute = (id, label, icon, order, loader, exportName) => ({
   }
 });
 
-const equipmentView = lazyRoute('equipment', '装備コレクション', 'ic-shield', 2, () => import('./views/equipmentView.js?v=1.4.0'), 'equipmentView');
-const layeredView = lazyRoute('layered', '重ね着コーデ', 'ic-sparkle', 3, () => import('./views/layeredView.js?v=1.4.0'), 'layeredView');
+const equipmentView = lazyRoute('equipment', '装備コレクション', 'ic-shield', 2, () => import('./views/equipmentView.js?v=1.4.1'), 'equipmentView');
+const layeredView = lazyRoute('layered', '重ね着コーデ', 'ic-sparkle', 3, () => import('./views/layeredView.js?v=1.4.1'), 'layeredView');
 const progressView = lazyRoute('progress', 'クエスト＆進捗', 'ic-list-checks', 4, () => import('./views/progressView.js'), 'progressView');
 const monsterView = lazyRoute('monsters', 'モンスター図鑑', 'ic-book-open', 5, () => import('./views/monsterView.js'), 'monsterView');
 

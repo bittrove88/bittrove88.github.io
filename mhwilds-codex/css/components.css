@@ -1445,7 +1445,7 @@ dialog.sheet-dialog::backdrop {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
+  object-position: 50% 12%;
   background: var(--bg-subtle);
   transition: transform 0.25s ease;
 }
@@ -1466,6 +1466,13 @@ dialog.sheet-dialog::backdrop {
   background: color-mix(in srgb, var(--bg-float) 90%, transparent);
   color: var(--text-primary);
   border: 1px solid var(--border-control);
+}
+.zozo-badge.is-num {
+  background: rgba(18, 18, 22, 0.84);
+  color: #F4EFE6;
+  border-color: rgba(255, 255, 255, 0.18);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 .zozo-badge.is-worn { color: var(--status-owned); border-color: var(--status-owned); }
 .zozo-badge.is-custom { background: var(--btn-primary-bg); color: var(--btn-primary-ink); border-color: var(--btn-primary-bg); }
@@ -1585,9 +1592,9 @@ dialog.layered-detail-dialog {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  background: var(--bg-subtle);
+  object-fit: contain;
+  object-position: center center;
+  background: #141418;
 }
 .layered-detail-cam {
   position: absolute;
