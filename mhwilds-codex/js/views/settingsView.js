@@ -58,6 +58,16 @@ export async function mountSettingsView(container, ctx) {
         </div>
         <div class="setting-row">
           <div>
+            <strong>ハンタータイプ（女性 / 男性）</strong>
+            <div class="muted" style="font-size:12px;">重ね着カタログの表示・コーデ追加の初期タイプを切り替え（重ね着画面でも切替可）</div>
+          </div>
+          <div class="seg-group">
+            <button type="button" class="seg-btn" data-st="body-type" data-val="female" aria-pressed="${pack.profile.hunterBodyType !== 'male'}">♀ 女性</button>
+            <button type="button" class="seg-btn" data-st="body-type" data-val="male" aria-pressed="${pack.profile.hunterBodyType === 'male'}">♂ 男性</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
             <strong>重ね着デザイン2種（タイプ1 / 2）個別管理</strong>
             <div class="muted" style="font-size:12px;">上位防具の見た目コンプ向け（ONで2ドット表示）</div>
           </div>
@@ -230,6 +240,12 @@ export async function mountSettingsView(container, ctx) {
     const act = btn.dataset.st;
 
     if (act === 'theme') { store.mutate((s) => { s.settings.theme = btn.dataset.val; }); return; }
+    if (act === 'body-type') {
+      const val = btn.dataset.val;
+      store.mutate((_, p) => { p.profile.hunterBodyType = val; });
+      toast.showSimple(`重ね着表示タイプを「${val === 'male' ? '男性' : (val === 'female' ? '女性' : 'すべて')}」に変更しました`);
+      return;
+    }
     if (act === 'toggle-spoiler') { store.mutate((s) => { s.settings.spoilerFilterEnabled = !s.settings.spoilerFilterEnabled; }); return; }
     if (act === 'toggle-dt') { store.mutate((s) => { s.settings.trackArmorDesignTypes = !s.settings.trackArmorDesignTypes; }); return; }
     if (act === 'reopen-ticket') {

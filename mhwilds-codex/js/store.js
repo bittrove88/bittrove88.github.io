@@ -14,6 +14,7 @@ export function createDefaultPackState() {
       hunterName: '',
       hr: 1,
       currentStage: 'ch1',
+      hunterBodyType: 'female', // 'female' | 'male'
       primaryWeapon: 'great_sword',
       secondaryWeapon: 'bow',
       onboardingDone: false
