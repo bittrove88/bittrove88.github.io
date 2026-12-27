@@ -114,25 +114,30 @@ export function toggleOwnedItem(ctx, id, { designType = null } = {}) {
   }
 }
 
-export function cycleWishlistItem(ctx, id, { mode = 'toggleNow' } = {}) {
+export function cycleWishlistItem(ctx, id, { mode = 'toggleTarget' } = {}) {
   const { store } = ctx;
-  const cur = store.pack.equipment.wishlist[id]?.priority || null;
+  const pack = store.pack;
+  const isOwned = pack.equipment.ownedIds.includes(id);
+  const cur = pack.equipment.wishlist[id]?.priority || null;
   let next = null;
-  if (mode === 'cycle3') {
-    next = !cur ? 'now' : cur === 'now' ? 'later' : null;
-  } else if (mode === 'setLater') {
-    next = cur === 'later' ? null : 'later';
-  } else if (mode === 'setNow') {
-    next = cur === 'now' ? null : 'now';
+  if (mode === 'setTarget') {
+    next = 'now';
+  } else if (mode === 'clear') {
+    next = null;
   } else {
-    next = cur === 'now' ? null : 'now';
+    // Strictly 3 states: if currently target -> unowned; otherwise -> target (and remove owned)
+    next = cur ? null : 'now';
   }
   store.mutate((_, p) => {
     if (!next) {
       delete p.equipment.wishlist[id];
     } else {
+      if (isOwned) {
+        p.equipment.ownedIds = p.equipment.ownedIds.filter((x) => x !== id);
+        delete p.equipment.ownedDesignTypes[id];
+      }
       const prev = p.equipment.wishlist[id] || {};
-      p.equipment.wishlist[id] = { ...prev, priority: next };
+      p.equipment.wishlist[id] = { ...prev, priority: 'now' };
     }
   });
 }

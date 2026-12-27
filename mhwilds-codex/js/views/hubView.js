@@ -48,7 +48,7 @@ export const hubView = {
       const stages = data.meta.stages || [];
       const curStageObj = stages.find((s) => s.id === prof.currentStage) || stages[0];
       const stageFilterOn = store.state.settings.spoilerFilterEnabled;
-      const reqs = aggregateRequirements(data, pack, 'now');
+      const reqs = aggregateRequirements(data, pack, 'all');
       const recWeapons = recommendNextWeapons(data, pack, stageFilterOn, 4);
       const stats = computeCollectionStats(data, pack);
 
@@ -160,8 +160,8 @@ export const hubView = {
                         <span class="pill ${isDirectUpgrade ? 'pill-owned' : ''}">${esc(reason)}</span>
                       </div>
                       <div class="weapon-actions">
-                        <button type="button" class="chip-state sq-btn" data-hub="wpn-wl" data-id="${esc(w.id)}" data-state="${wl || 'none'}" aria-label="作る武器チェック">${wl === 'later' ? '☆' : '★'}</button>
-                        <button type="button" class="chip-state sq-btn" data-hub="wpn-own" data-id="${esc(w.id)}" data-state="none" aria-label="所有済にする">✓</button>
+                        <button type="button" class="chip-state sq-btn" data-hub="wpn-wl" data-id="${esc(w.id)}" data-state="${wl ? 'now' : 'none'}" aria-label="目標にする">★</button>
+                        <button type="button" class="chip-state sq-btn" data-hub="wpn-own" data-id="${esc(w.id)}" data-state="none" aria-label="所持済にする">✓</button>
                       </div>
                     </div>
                     <div class="weapon-bottom tnum">

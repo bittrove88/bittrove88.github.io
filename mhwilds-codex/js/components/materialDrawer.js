@@ -25,7 +25,6 @@ const SOURCE_GROUPS = {
 export class MaterialPanelController {
   constructor(ctx) {
     this.ctx = ctx;
-    this.scope = 'now'; // 'now' | 'all'
     this.rightEl = document.getElementById('right-panel');
     this.dialogEl = document.getElementById('material-dialog');
 
@@ -53,11 +52,6 @@ export class MaterialPanelController {
       const act = btn.dataset.matAct;
 
       if (act === 'close') { this.closeDrawer(); return; }
-      if (act === 'scope') {
-        this.scope = btn.dataset.scope;
-        this.render();
-        return;
-      }
       if (act === 'own') {
         markEquipmentOwned(this.ctx, btn.dataset.id, {
           kind: btn.dataset.kind,
@@ -98,7 +92,7 @@ export class MaterialPanelController {
 
   render() {
     const { data, store } = this.ctx;
-    const reqs = aggregateRequirements(data, store.pack, this.scope);
+    const reqs = aggregateRequirements(data, store.pack, 'all');
 
     const updateBadge = (el) => {
       if (!el) return;
@@ -120,14 +114,8 @@ export class MaterialPanelController {
 
     const head = `
       <div class="mat-panel-head">
-        <strong>おすすめの狩場</strong>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <div class="seg-group" role="group" aria-label="集計範囲">
-            <button type="button" class="seg-btn" data-mat-act="scope" data-scope="now" aria-pressed="${this.scope === 'now'}">今作る</button>
-            <button type="button" class="seg-btn" data-mat-act="scope" data-scope="all" aria-pressed="${this.scope === 'all'}">全目標</button>
-          </div>
-          ${isDialog ? `<button type="button" class="icon-btn" data-mat-act="close" aria-label="閉じる">${ic('ic-x', 20)}</button>` : ''}
-        </div>
+        <strong>おすすめの狩場${reqs.totalTargets > 0 ? `（目標 ${reqs.totalTargets}件）` : ''}</strong>
+        ${isDialog ? `<button type="button" class="icon-btn" data-mat-act="close" aria-label="閉じる">${ic('ic-x', 20)}</button>` : ''}
       </div>
     `;
 

@@ -50,18 +50,31 @@ export const equipmentView = {
       query: params.get('q') || '',
       weaponFilter: 'my', // 'my' | 'all' | weaponType
       elementFilter: 'all', // all | fire | water | thunder | ice | dragon | none
-      statusFilter: 'all', // all | owned | now | later | unowned
+      statusFilter: 'all', // all | target | owned | unowned
+      craftableOnly: false, // false = show all stages so ANY equipment can be set as 目標 freely
       rankFilter: 'all', // all | low | high | alpha | beta | gamma
       skillFilter: '',
       materialFilter: params.get('material') || '',
-      armorEditMode: 'owned', // 'owned' | 'target'
+      armorEditMode: 'target', // 'target' | 'owned' — quick toggle
       armorDesignMode: 'type1', // 'type1' | 'type2'
       decoTypeFilter: 'all' // all | weapon | armor
     };
 
+    const STATUS_LABELS = {
+      all: 'すべて',
+      target: '★ 目標',
+      owned: '✓ 所持',
+      unowned: '未所持'
+    };
+
     const filterDialog = document.getElementById('filter-dialog');
 
+    const STAGE_TINY = {
+      ch1: 'Ch.1', ch2: 'Ch.2', ch3: 'Ch.3', ch4: 'Ch.4', ch5: 'Ch.5', ch6: 'Ch.6',
+      hr_end: 'HR後', tu1: 'TU1', tu2: 'TU2', tu3: 'TU3', tu4: 'TU4'
+    };
     const getSkillName = (id) => data.meta.skills?.[id]?.name || id;
+    const stageShortById = (id) => STAGE_TINY[id] || (data.meta.stages || []).find((s) => s.id === id)?.label?.split(/[\s（(]/)[0] || id;
 
     const activeFilterCount = () => {
       let n = 0;
@@ -83,9 +96,9 @@ export const equipmentView = {
         </div>
         <div class="mat-panel-body">
           <div>
-            <div class="ticket-label">所有・目標状態</div>
+            <div class="ticket-label">装備ステータス（未所持 / 目標 / 所持）</div>
             <div class="stage-grid">
-              ${[['all', 'すべて'], ['now', '★ 今作る'], ['later', '☆ いつか'], ['owned', '✓ 所有済'], ['unowned', '未所有']].map(([k, l]) =>
+              ${[['all', 'すべて'], ['target', '★ 目標'], ['owned', '✓ 所持'], ['unowned', '未所持']].map(([k, l]) =>
                 `<button type="button" class="choice-btn" data-f="status" data-val="${k}" aria-pressed="${ui.statusFilter === k}">${l}</button>`
               ).join('')}
             </div>
@@ -158,43 +171,41 @@ export const equipmentView = {
     filterDialog.addEventListener('click', onFilterClick, { signal });
     filterDialog.addEventListener('change', onFilterChange, { signal });
 
+    const getEqStatus = (id, pack) => {
+      if (pack.equipment.ownedIds.includes(id)) return 'owned';
+      if (pack.equipment.wishlist[id]) return 'target';
+      return 'unowned';
+    };
+
     const matchesStatus = (id, pack) => {
-      const owned = pack.equipment.ownedIds.includes(id);
-      const wl = pack.equipment.wishlist[id]?.priority || null;
       if (ui.statusFilter === 'all') return true;
-      if (ui.statusFilter === 'owned') return owned;
-      if (ui.statusFilter === 'now') return !owned && wl === 'now';
-      if (ui.statusFilter === 'later') return !owned && wl === 'later';
-      if (ui.statusFilter === 'unowned') return !owned;
-      return true;
+      return getEqStatus(id, pack) === ui.statusFilter;
     };
 
     const renderList = () => {
       const pack = store.pack;
-      const spoilerOn = store.state.settings.spoilerFilterEnabled;
       const curStage = pack.profile.currentStage;
       const q = ui.query.trim().toLowerCase();
-      let hiddenBySpoiler = 0;
+      let hiddenByStage = 0;
 
       // 1. ARMORS
       if (ui.cat === 'armors') {
         const ownedSet = new Set(pack.equipment.ownedIds);
         const trackDesign = store.state.settings.trackArmorDesignTypes;
 
-        // Calculate series skill progress across owned/target
         const seriesCounts = new Map();
         for (const a of data.armors) {
           if (!a.seriesSkillId) continue;
-          const active = ui.armorEditMode === 'target' ? Boolean(pack.equipment.wishlist[a.id]) : ownedSet.has(a.id);
+          const active = ui.armorEditMode === 'target' ? (!ownedSet.has(a.id) && Boolean(pack.equipment.wishlist[a.id])) : ownedSet.has(a.id);
           if (active) seriesCounts.set(a.seriesSkillId, (seriesCounts.get(a.seriesSkillId) || 0) + 1);
         }
 
         const filtered = [];
         for (const ser of data.armorSeries) {
           const partArr = Object.values(ser.parts);
-          const anyRegistered = partArr.some((a) => ownedSet.has(a.id) || pack.equipment.wishlist[a.id]);
+          const hasTarget = partArr.some((a) => !ownedSet.has(a.id) && Boolean(pack.equipment.wishlist[a.id]));
+          const allOwned = partArr.length > 0 && partArr.every((a) => ownedSet.has(a.id));
 
-          // Text / rank / skill / material / status checks
           if (ui.rankFilter === 'low' && ser.rank !== 'low') continue;
           if (ui.rankFilter === 'high' && ser.rank !== 'high') continue;
           if (['alpha', 'beta', 'gamma'].includes(ui.rankFilter) && ser.variant !== ui.rankFilter) continue;
@@ -213,17 +224,24 @@ export const equipmentView = {
             if (!hay.includes(q)) continue;
           }
 
-          const unlocked = isStageUnlocked(data, ser.unlockStage, curStage, spoilerOn);
-          if (!unlocked && !anyRegistered) {
-            hiddenBySpoiler++;
+          const unlocked = isStageUnlocked(data, ser.unlockStage, curStage, true);
+          if (ui.craftableOnly && !unlocked && !hasTarget) {
+            hiddenByStage++;
             continue;
           }
-          filtered.push({ ser, spoilerProtected: !unlocked && anyRegistered });
+          filtered.push({ ser, unlocked, hasTarget, allOwned });
         }
 
-        if (!filtered.length) return renderEmpty(hiddenBySpoiler);
+        if (!filtered.length) return renderEmpty(hiddenByStage);
 
-        return `<div class="list-stack">${filtered.map(({ ser, spoilerProtected }) => {
+        // Sort: ★ 目標 first -> 未所持 -> 全所持
+        filtered.sort((a, b) => {
+          const ra = a.hasTarget ? 0 : (a.allOwned ? 2 : 1);
+          const rb = b.hasTarget ? 0 : (b.allOwned ? 2 : 1);
+          return ra - rb;
+        });
+
+        return `<div class="list-stack">${filtered.map(({ ser, unlocked, hasTarget, allOwned }) => {
           const isOpen = expanded.has(`arm_${ser.seriesId}`);
           const skCount = ser.seriesSkillId ? (seriesCounts.get(ser.seriesSkillId) || 0) : 0;
           const skBadge = ser.seriesSkillId && skCount > 0 ? `<span class="pill tnum">${esc(getSkillName(ser.seriesSkillId).slice(0, 6))} ${skCount}/4</span>` : '';
@@ -231,18 +249,19 @@ export const equipmentView = {
           const isHigh = ser.rank !== 'low';
           const showDots = trackDesign && isHigh;
           const allLbl = ui.armorEditMode === 'target' ? '全★' : '全✓';
+          const compactCls = !hasTarget && !isOpen ? 'is-compact' : (hasTarget ? 'is-target' : '');
 
           const chips = PARTS.map((pt) => {
             const arm = ser.parts[pt.key];
             if (!arm) return `<span class="chip-state" style="opacity:.3;">${pt.label}</span>`;
             const isOwned = ownedSet.has(arm.id);
-            const wl = pack.equipment.wishlist[arm.id]?.priority || null;
-            const st = isOwned ? 'owned' : (wl || 'none');
-            const mark = isOwned ? '✓' : (wl === 'now' ? '★' : (wl === 'later' ? '☆' : ''));
+            const isTarget = !isOwned && Boolean(pack.equipment.wishlist[arm.id]);
+            const st = isOwned ? 'owned' : (isTarget ? 'now' : 'none');
+            const mark = isOwned ? '✓' : (isTarget ? '★' : '');
             const dt = pack.equipment.ownedDesignTypes[arm.id] || (isOwned ? { type1: true, type2: false } : { type1: false, type2: false });
 
             return `
-              <button type="button" class="chip-state armor-part-chip" data-eq="armor-part" data-id="${esc(arm.id)}" data-state="${st}" aria-pressed="${isOwned || Boolean(wl)}" aria-label="${esc(arm.name)}">
+              <button type="button" class="chip-state armor-part-chip" data-eq="armor-part" data-id="${esc(arm.id)}" data-state="${st}" aria-pressed="${isOwned || isTarget}" aria-label="${esc(arm.name)}">
                 <span class="armor-part-top"><span>${pt.label}</span>${mark ? `<span class="st-mark">${mark}</span>` : ''}</span>
                 ${showDots ? `<span class="armor-dots"><span class="armor-dot ${dt.type1 ? 'is-on' : ''}"></span><span class="armor-dot ${dt.type2 ? 'is-on' : ''}"></span></span>` : ''}
               </button>
@@ -282,14 +301,14 @@ export const equipmentView = {
           ` : '';
 
           return `
-            <div class="list-row cv-armor" data-expanded="${isOpen}">
-              <div class="armor-row">
+            <div class="list-row cv-armor ${allOwned ? 'is-row-owned' : ''}" data-expanded="${isOpen}">
+              <div class="armor-row ${compactCls}">
                 <button type="button" class="armor-row-head" data-eq="toggle-exp" data-key="arm_${esc(ser.seriesId)}" aria-expanded="${isOpen}">
                   <span class="armor-title-wrap">
                     <span class="armor-name">${esc(ser.seriesName)}</span>
                     <span class="pill">${variantLbl}</span>
                     ${skBadge}
-                    ${spoilerProtected ? '<span class="pill">登録済・進行度外</span>' : ''}
+                    ${!unlocked ? `<span class="pill">要${esc(stageShortById(ser.unlockStage))}</span>` : ''}
                   </span>
                   <span class="muted" aria-hidden="true">${isOpen ? '▴' : '▾'}</span>
                 </button>
@@ -312,7 +331,8 @@ export const equipmentView = {
         const filtered = [];
 
         for (const w of data.weapons) {
-          const isReg = ownedSet.has(w.id) || Boolean(pack.equipment.wishlist[w.id]);
+          const isOwned = ownedSet.has(w.id);
+          const isTarget = !isOwned && Boolean(pack.equipment.wishlist[w.id]);
           if (ui.weaponFilter === 'my' && !myWpns.has(w.weaponType)) continue;
           if (ui.weaponFilter !== 'my' && ui.weaponFilter !== 'all' && w.weaponType !== ui.weaponFilter) continue;
           if (ui.elementFilter === 'none' && w.element?.type) continue;
@@ -331,19 +351,25 @@ export const equipmentView = {
             const hay = `${w.name} ${(w.weaponSkills || []).map((s) => getSkillName(s.skillId)).join(' ')} ${w.spec?.tag || ''} ${monNames} ${matNames}`.toLowerCase();
             if (!hay.includes(q)) continue;
           }
-          const unlocked = isStageUnlocked(data, w.unlockStage, curStage, spoilerOn);
-          if (!unlocked && !isReg) { hiddenBySpoiler++; continue; }
-          filtered.push({ w, summary, craftMode, spoilerProtected: !unlocked && isReg });
+          const unlocked = isStageUnlocked(data, w.unlockStage, curStage, true);
+          if (ui.craftableOnly && !unlocked && !isTarget) { hiddenByStage++; continue; }
+          filtered.push({ w, summary, craftMode, unlocked, isOwned, isTarget });
         }
 
-        if (!filtered.length) return renderEmpty(hiddenBySpoiler);
+        if (!filtered.length) return renderEmpty(hiddenByStage);
 
-        return `<div class="list-stack">${filtered.map(({ w, summary, craftMode, spoilerProtected }) => {
+        // Sort: ★ 目標 first -> 未所持 -> ✓ 所持
+        filtered.sort((a, b) => {
+          const ra = a.isTarget ? 0 : (a.isOwned ? 2 : 1);
+          const rb = b.isTarget ? 0 : (b.isOwned ? 2 : 1);
+          return ra - rb;
+        });
+
+        return `<div class="list-stack">${filtered.map(({ w, summary, craftMode, unlocked, isOwned, isTarget }) => {
           const isOpen = expanded.has(`wpn_${w.id}`);
-          const isOwned = ownedSet.has(w.id);
-          const wl = pack.equipment.wishlist[w.id]?.priority || null;
           const parent = w.parentId ? data.byId.weapons.get(w.parentId) : null;
           const isDirectUpgrade = Boolean(parent && ownedSet.has(parent.id) && !isOwned);
+          const showFull = isTarget || isOpen;
 
           const monHtml = summary.monsters.length
             ? summary.monsters.map((m) => {
@@ -357,15 +383,17 @@ export const equipmentView = {
           const detail = isOpen ? `
             <div class="detail-panel">
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <span>攻<strong class="tnum">${w.attack}</strong> / 会<strong class="tnum">${w.affinity}%</strong></span>
                 <span>スロット: <strong class="tnum">${fmtSlots(w.slots)}</strong></span>
                 <span>スキル: <strong>${(w.weaponSkills || []).map((s) => `${esc(getSkillName(s.skillId))}Lv${s.level}`).join(' / ') || 'なし'}</strong></span>
                 ${w.spec?.note ? `<span class="muted">${esc(w.spec.note)}</span>` : ''}
               </div>
-              ${parent ? `<div class="muted" style="font-size:12px;">派生元: ${esc(parent.name)} ${ownedSet.has(parent.id) ? '(所有済・すぐ強化可)' : '(未所有・派生元素材も合算中)'}</div>` : ''}
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn-outline btn-sm" data-eq="wpn-priority" data-id="${esc(w.id)}" data-mode="setNow" ${wl === 'now' ? 'style="border:2px solid var(--status-target);"' : ''}>★ 今作る</button>
-                <button type="button" class="btn-outline btn-sm" data-eq="wpn-priority" data-id="${esc(w.id)}" data-mode="setLater" ${wl === 'later' ? 'style="border-style:dashed;"' : ''}>☆ いつか作る</button>
-                ${w.craftMaterials?.length && w.parentId && wl ? `
+              ${parent ? `<div class="muted" style="font-size:12px;">派生元: ${esc(parent.name)} ${ownedSet.has(parent.id) ? '(所持済・すぐ強化可)' : '(未所持・派生元素材も合算中)'}</div>` : ''}
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="btn-outline btn-sm" data-eq="wpn-status" data-id="${esc(w.id)}" data-st="unowned" ${!isOwned && !isTarget ? 'style="border-color:var(--text-primary);"' : ''}>未所持</button>
+                <button type="button" class="btn-outline btn-sm" data-eq="wpn-status" data-id="${esc(w.id)}" data-st="target" ${isTarget ? 'style="border:2px solid var(--status-target);"' : ''}>★ 目標</button>
+                <button type="button" class="btn-outline btn-sm" data-eq="wpn-status" data-id="${esc(w.id)}" data-st="owned" ${isOwned ? 'style="border-color:var(--status-owned);color:var(--status-owned);"' : ''}>✓ 所持</button>
+                ${w.craftMaterials?.length && w.parentId && isTarget ? `
                   <button type="button" class="btn-outline btn-sm" data-eq="wpn-cmode" data-id="${esc(w.id)}" data-mode="${craftMode === 'direct' ? 'upgrade' : 'direct'}">
                     ルート: ${craftMode === 'direct' ? '直接生産' : '派生遡及'}（切替）
                   </button>
@@ -394,9 +422,34 @@ export const equipmentView = {
             </div>
           ` : '';
 
+          // Ultra-compact 1-line layout for non-target weapons so the list stays scannable
+          if (!showFull) {
+            return `
+              <div class="list-row ${isOwned ? 'is-row-owned' : ''}" data-expanded="false">
+                <div class="weapon-row is-compact">
+                  <button type="button" class="weapon-compact-btn" data-eq="toggle-exp" data-key="wpn_${esc(w.id)}" aria-expanded="false">
+                    ${ic(`ic-wpn-${w.weaponType}`, 16, 'ic-glyph')}
+                    <span class="weapon-name">${esc(w.name)}</span>
+                    <span class="weapon-compact-meta tnum">
+                      <span>R${w.rarity}</span>
+                      <span>攻${w.attack}</span>
+                      ${w.element ? `<span class="weapon-compact-el">${elemIcon(w.element.type, 12)}${w.element.value || ''}</span>` : ''}
+                      ${isDirectUpgrade ? '<span class="pill pill-owned">強化可</span>' : ''}
+                      ${!unlocked ? `<span class="pill">要${esc(stageShortById(w.unlockStage))}</span>` : ''}
+                    </span>
+                  </button>
+                  <div class="weapon-actions">
+                    <button type="button" class="chip-state sq-btn-sm" data-eq="wpn-wl" data-id="${esc(w.id)}" data-state="none" aria-label="目標にする">★</button>
+                    <button type="button" class="chip-state sq-btn-sm" data-eq="wpn-own" data-id="${esc(w.id)}" data-state="${isOwned ? 'owned' : 'none'}" aria-label="所持切替">✓</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
           return `
-            <div class="list-row" data-expanded="${isOpen}">
-              <div class="weapon-row">
+            <div class="list-row ${isTarget ? 'is-row-target' : ''}" data-expanded="${isOpen}">
+              <div class="weapon-row ${isTarget ? 'is-target' : ''}">
                 <div class="weapon-main-row">
                   <div class="weapon-top">
                     <button type="button" class="weapon-head-btn" data-eq="toggle-exp" data-key="wpn_${esc(w.id)}" aria-expanded="${isOpen}">
@@ -404,12 +457,12 @@ export const equipmentView = {
                       <span class="weapon-name">${esc(w.name)}</span>
                       <span class="pill tnum">R${w.rarity}</span>
                       ${isDirectUpgrade ? '<span class="pill pill-owned">強化可</span>' : ''}
-                      ${spoilerProtected ? '<span class="pill">進行度外</span>' : ''}
+                      ${!unlocked ? `<span class="pill">要${esc(stageShortById(w.unlockStage))}</span>` : ''}
                       <span class="muted" style="margin-left:auto;">${isOpen ? '▴' : '▾'}</span>
                     </button>
                     <div class="weapon-actions">
-                      <button type="button" class="chip-state sq-btn" data-eq="wpn-wl" data-id="${esc(w.id)}" data-state="${wl || 'none'}" aria-label="目標切替">${wl === 'later' ? '☆' : '★'}</button>
-                      <button type="button" class="chip-state sq-btn" data-eq="wpn-own" data-id="${esc(w.id)}" data-state="${isOwned ? 'owned' : 'none'}" aria-label="所有切替">✓</button>
+                      <button type="button" class="chip-state sq-btn" data-eq="wpn-wl" data-id="${esc(w.id)}" data-state="${isTarget ? 'now' : 'none'}" aria-label="目標切替">★</button>
+                      <button type="button" class="chip-state sq-btn" data-eq="wpn-own" data-id="${esc(w.id)}" data-state="${isOwned ? 'owned' : 'none'}" aria-label="所持切替">✓</button>
                     </div>
                   </div>
                   <div class="weapon-bottom tnum">
@@ -442,64 +495,63 @@ export const equipmentView = {
         const filtered = [];
         for (const c of data.charms) {
           const cp = pack.equipment.charmProgress[c.id] || { ownedLv: 0, targetLv: 0, priority: 'now' };
-          const isReg = cp.ownedLv > 0 || cp.targetLv > 0;
+          const isTarget = (cp.targetLv || 0) > (cp.ownedLv || 0);
+          const isOwned = (cp.ownedLv || 0) > 0 && !isTarget;
+          if (ui.statusFilter === 'target' && !isTarget) continue;
+          if (ui.statusFilter === 'owned' && (cp.ownedLv || 0) <= 0) continue;
+          if (ui.statusFilter === 'unowned' && ((cp.ownedLv || 0) > 0 || isTarget)) continue;
           if (ui.skillFilter && !c.levels.some((l) => l.skills.some((s) => s.skillId === ui.skillFilter))) continue;
           if (ui.materialFilter && !c.levels.some((l) => l.materials.some((m) => m.materialId === ui.materialFilter))) continue;
           if (q && !`${c.name} ${c.levels.map((l) => l.skills.map((s) => getSkillName(s.skillId)).join(' ')).join(' ')}`.toLowerCase().includes(q)) continue;
-          const unlocked = isStageUnlocked(data, c.unlockStage, curStage, spoilerOn);
-          if (!unlocked && !isReg) { hiddenBySpoiler++; continue; }
-          filtered.push({ c, cp });
+          const unlocked = isStageUnlocked(data, c.unlockStage, curStage, true);
+          if (ui.craftableOnly && !unlocked && !isTarget) { hiddenByStage++; continue; }
+          filtered.push({ c, cp, unlocked, isTarget, isOwned });
         }
-        if (!filtered.length) return renderEmpty(hiddenBySpoiler);
+        if (!filtered.length) return renderEmpty(hiddenByStage);
 
-        return `<div class="list-stack">${filtered.map(({ c, cp }) => {
+        filtered.sort((a, b) => {
+          const ra = a.isTarget ? 0 : (a.isOwned ? 2 : 1);
+          const rb = b.isTarget ? 0 : (b.isOwned ? 2 : 1);
+          return ra - rb;
+        });
+
+        return `<div class="list-stack">${filtered.map(({ c, cp, unlocked, isTarget, isOwned }) => {
           const isOpen = expanded.has(`ch_${c.id}`);
           const maxLv = c.levels.length;
-          const unlockedLvs = c.levels.filter((l) => isStageUnlocked(data, l.unlockStage || c.unlockStage, curStage, spoilerOn));
-          const maxAllowedLv = Math.max(cp.ownedLv || 0, cp.targetLv || 0, unlockedLvs.length ? unlockedLvs[unlockedLvs.length - 1].level : 0);
-          const lockedNext = c.levels.find((l) => !isStageUnlocked(data, l.unlockStage || c.unlockStage, curStage, spoilerOn));
           const firstSk = c.levels[0]?.skills?.[0];
 
           const detail = isOpen ? `
             <div class="detail-panel">
               ${c.levels.map((lv) => {
-                const lvOk = isStageUnlocked(data, lv.unlockStage || c.unlockStage, curStage, spoilerOn);
-                if (!lvOk && lv.level > (cp.ownedLv || 0) && lv.level > (cp.targetLv || 0)) {
-                  return `<div class="muted" style="font-size:12px;">Lv${lv.level} 🔒（未到達ステージ）</div>`;
-                }
+                const lvOk = isStageUnlocked(data, lv.unlockStage || c.unlockStage, curStage, true);
                 const mats = lv.materials.map((m) => `${esc(data.byId.materials.get(m.materialId)?.name || m.materialId)}×${m.qty}`).join(', ');
-                return `<div style="font-size:12px;"><strong>Lv${lv.level}</strong>: ${lv.skills.map((s) => `${esc(getSkillName(s.skillId))}Lv${s.level}`).join(' / ')} <span class="muted">(${mats})</span></div>`;
+                return `<div style="font-size:12px;"><strong>Lv${lv.level}</strong>${!lvOk ? ` <span class="pill">要${esc(stageShortById(lv.unlockStage || c.unlockStage))}</span>` : ''}: ${lv.skills.map((s) => `${esc(getSkillName(s.skillId))}Lv${s.level}`).join(' / ')} <span class="muted">(${mats})</span></div>`;
               }).join('')}
-              <div>
-                <button type="button" class="btn-outline btn-sm" data-eq="charm-prio" data-id="${esc(c.id)}">
-                  優先度: ${cp.priority === 'later' ? '☆ いつか作る' : '★ 今作る'}（切替）
-                </button>
-              </div>
             </div>
           ` : '';
 
           return `
-            <div class="list-row" data-expanded="${isOpen}">
-              <div class="charm-row">
+            <div class="list-row ${isTarget ? 'is-row-target' : (isOwned ? 'is-row-owned' : '')}" data-expanded="${isOpen}">
+              <div class="charm-row ${isTarget ? 'is-target' : 'is-compact'}">
                 <button type="button" class="armor-row-head" data-eq="toggle-exp" data-key="ch_${esc(c.id)}" aria-expanded="${isOpen}">
                   <span class="armor-title-wrap">
                     ${ic('ic-charm', 16, 'ic-glyph')}
                     <span class="armor-name">${esc(c.name)}</span>
                     ${firstSk ? `<span class="pill">${esc(getSkillName(firstSk.skillId))}</span>` : ''}
-                    ${lockedNext ? `<span class="pill">Lv${lockedNext.level} 🔒</span>` : ''}
+                    ${!unlocked ? `<span class="pill">要${esc(stageShortById(c.unlockStage))}</span>` : ''}
                   </span>
                   <span class="muted">${isOpen ? '▴' : '▾'}</span>
                 </button>
                 <div class="charm-steppers tnum">
                   <div class="stepper-box ${cp.ownedLv > 0 ? 'is-owned' : ''}">
-                    <button type="button" class="stepper-btn" data-eq="charm-lv" data-id="${esc(c.id)}" data-field="ownedLv" data-delta="-1" aria-label="所有Lv減少">−</button>
-                    <span class="stepper-val">所有 Lv${cp.ownedLv || 0}</span>
-                    <button type="button" class="stepper-btn" data-eq="charm-lv" data-id="${esc(c.id)}" data-field="ownedLv" data-delta="1" data-max="${maxAllowedLv}" data-locked="${(cp.ownedLv || 0) >= maxAllowedLv && maxAllowedLv < maxLv}" aria-label="所有Lv増加">＋</button>
+                    <button type="button" class="stepper-btn" data-eq="charm-lv" data-id="${esc(c.id)}" data-field="ownedLv" data-delta="-1" aria-label="所持Lv減少">−</button>
+                    <span class="stepper-val">所持 Lv${cp.ownedLv || 0}</span>
+                    <button type="button" class="stepper-btn" data-eq="charm-lv" data-id="${esc(c.id)}" data-field="ownedLv" data-delta="1" data-max="${maxLv}" aria-label="所持Lv増加">＋</button>
                   </div>
-                  <div class="stepper-box ${(cp.targetLv || 0) > (cp.ownedLv || 0) ? 'is-target' : ''}">
+                  <div class="stepper-box ${isTarget ? 'is-target' : ''}">
                     <button type="button" class="stepper-btn" data-eq="charm-lv" data-id="${esc(c.id)}" data-field="targetLv" data-delta="-1" aria-label="目標Lv減少">−</button>
                     <span class="stepper-val">目標 Lv${cp.targetLv || 0}</span>
-                    <button type="button" class="stepper-btn" data-eq="charm-lv" data-id="${esc(c.id)}" data-field="targetLv" data-delta="1" data-max="${maxAllowedLv}" data-locked="${(cp.targetLv || 0) >= maxAllowedLv && maxAllowedLv < maxLv}" aria-label="目標Lv増加">＋</button>
+                    <button type="button" class="stepper-btn" data-eq="charm-lv" data-id="${esc(c.id)}" data-field="targetLv" data-delta="1" data-max="${maxLv}" aria-label="目標Lv増加">＋</button>
                   </div>
                 </div>
               </div>
@@ -514,15 +566,20 @@ export const equipmentView = {
         const filtered = [];
         for (const d of data.decorations) {
           const st = pack.equipment.decorations[d.id] || { owned: 0, target: 0 };
-          const isReg = st.owned > 0 || st.target > 0;
+          const isTarget = st.target > st.owned;
           if (ui.decoTypeFilter !== 'all' && d.decoType !== ui.decoTypeFilter) continue;
+          if (ui.statusFilter === 'target' && !isTarget) continue;
+          if (ui.statusFilter === 'owned' && st.owned <= 0) continue;
+          if (ui.statusFilter === 'unowned' && (st.owned > 0 || isTarget)) continue;
           if (ui.skillFilter && !d.skills.some((s) => s.skillId === ui.skillFilter)) continue;
           if (q && !`${d.name} ${d.skills.map((s) => getSkillName(s.skillId)).join(' ')} ${d.sourceLabel}`.toLowerCase().includes(q)) continue;
-          const unlocked = isStageUnlocked(data, d.unlockStage, curStage, spoilerOn);
-          if (!unlocked && !isReg) { hiddenBySpoiler++; continue; }
-          filtered.push({ d, st });
+          const unlocked = isStageUnlocked(data, d.unlockStage, curStage, true);
+          if (ui.craftableOnly && !unlocked && !isTarget) { hiddenByStage++; continue; }
+          filtered.push({ d, st, isTarget });
         }
-        if (!filtered.length) return renderEmpty(hiddenBySpoiler);
+        if (!filtered.length) return renderEmpty(hiddenByStage);
+
+        filtered.sort((a, b) => (b.isTarget ? 1 : 0) - (a.isTarget ? 1 : 0));
 
         return `<div class="list-stack">${filtered.map(({ d, st }) => {
           const isOpen = expanded.has(`dc_${d.id}`);
@@ -574,7 +631,7 @@ export const equipmentView = {
         return `
           <div class="empty-state">
             ${ic('ic-artian', 32, 'ic-glyph')}
-            <p>アーティア／巨戟アーティアの「目標（理想個体）」と「所有個体」をキーボード不要の5タップで記録・比較できます。</p>
+            <p>アーティア／巨戟アーティアの「目標（理想個体）」と「所持個体」をキーボード不要の5タップで記録・比較できます。</p>
             <button type="button" class="btn-primary" data-eq="artian-new">＋ アーティア個体を追加</button>
           </div>
         `;
@@ -587,7 +644,6 @@ export const equipmentView = {
         </div>
         <div class="list-stack">
           ${items.map((a) => {
-            // Compare owned against matching (weaponType, element) target
             const ref = a.status === 'owned' ? targets.find((t) => t.weaponType === a.weaponType && t.element === a.element) : null;
             const summary = Object.entries((a.bonuses || []).reduce((acc, b) => { acc[b] = (acc[b] || 0) + 1; return acc; }, {}))
               .map(([k, v]) => `${BONUS_SHORT[k] || k}×${v}`).join(' ');
@@ -599,7 +655,7 @@ export const equipmentView = {
                       ${ic(`ic-wpn-${a.weaponType}`, 18, 'ic-glyph')}
                       ${a.element ? elemIcon(a.element, 14) : ''}
                       <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(a.name)}</strong>
-                      <span class="pill ${a.status === 'owned' ? 'pill-owned' : ''}">${a.status === 'owned' ? '✓ 所有' : '★ 目標'}</span>
+                      <span class="pill ${a.status === 'owned' ? 'pill-owned' : ''}">${a.status === 'owned' ? '✓ 所持' : '★ 目標'}</span>
                       <span class="pill">${a.tier === 'gog' ? '巨戟' : a.tier.toUpperCase()}</span>
                     </div>
                     <button type="button" class="btn-outline btn-sm" data-eq="artian-edit" data-id="${esc(a.id)}">編集</button>
@@ -633,13 +689,13 @@ export const equipmentView = {
       `;
     };
 
-    const renderEmpty = (hiddenBySpoiler) => `
+    const renderEmpty = (hiddenByStage) => `
       <div class="empty-state">
         <p>条件に一致する装備がありません。</p>
-        ${hiddenBySpoiler > 0 ? `<p class="tnum" style="color:var(--text-primary);font-weight:600;">進行度フィルターにより ${hiddenBySpoiler} 件が非表示中です。</p>` : ''}
+        ${hiddenByStage > 0 ? `<p class="tnum" style="color:var(--text-primary);font-weight:600;">現在作れる装備のみ表示中のため ${hiddenByStage} 件が非表示です。</p>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
           <button type="button" class="btn-primary" data-eq="reset-filters">フィルタをリセット</button>
-          ${hiddenBySpoiler > 0 ? '<button type="button" class="btn-outline" data-eq="disable-spoiler">全ステージ表示に切替</button>' : ''}
+          ${hiddenByStage > 0 ? '<button type="button" class="btn-outline" data-eq="show-all-stages">全ステージ表示にする</button>' : ''}
         </div>
       </div>
     `;
@@ -650,7 +706,7 @@ export const equipmentView = {
       const showT1T2 = ui.cat === 'armors' && ui.armorEditMode === 'owned' && store.state.settings.trackArmorDesignTypes;
 
       const pills = [];
-      if (ui.statusFilter !== 'all') pills.push({ key: 'status', label: `状態: ${ui.statusFilter}` });
+      if (ui.statusFilter !== 'all') pills.push({ key: 'status', label: `状態: ${STATUS_LABELS[ui.statusFilter] || ui.statusFilter}` });
       if (ui.rankFilter !== 'all') pills.push({ key: 'rank', label: `区分: ${ui.rankFilter}` });
       if (ui.skillFilter) pills.push({ key: 'skill', label: `スキル: ${getSkillName(ui.skillFilter)}` });
       if (ui.materialFilter) pills.push({ key: 'material', label: `素材: ${data.byId.materials.get(ui.materialFilter)?.name || ui.materialFilter}` });
@@ -662,10 +718,30 @@ export const equipmentView = {
 
       const curStageObj = (data.meta.stages || []).find((s) => s.id === store.pack.profile.currentStage);
       const stageShort = (curStageObj?.label || 'Ch.1').split(' ')[0];
-      const stageFilterOn = store.state.settings.spoilerFilterEnabled;
+
+      const pack = store.pack;
+      const ownedSet = new Set(pack.equipment.ownedIds);
+      const targetWpnCount = data.weapons.filter((w) => !ownedSet.has(w.id) && Boolean(pack.equipment.wishlist[w.id])).length;
+
+      const statusQuickBar = ui.cat !== 'artian' ? `
+        <div class="quick-scroll">
+          ${[
+            ['all', 'すべて'],
+            ['target', ui.cat === 'weapons' && targetWpnCount ? `★ 目標 (${targetWpnCount})` : '★ 目標'],
+            ['unowned', '未所持'],
+            ['owned', '✓ 所持']
+          ].map(([k, lbl]) => `
+            <button type="button" class="quick-chip" data-eq="quick-status" data-val="${k}" aria-pressed="${ui.statusFilter === k}">${lbl}</button>
+          `).join('')}
+          <button type="button" class="quick-chip" data-eq="toggle-craftable" aria-pressed="${ui.craftableOnly}">
+            ${ui.craftableOnly ? `✓ ${esc(stageShort)}で作れる装備のみ` : `今作れる装備のみ (${esc(stageShort)})`}
+          </button>
+        </div>
+      ` : '';
 
       const quickRowHtml = ui.cat === 'weapons' ? `
         <div class="quick-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+          ${statusQuickBar}
           <div class="quick-scroll">
             <button type="button" class="quick-chip" data-eq="wpn-type" data-val="my" aria-pressed="${ui.weaponFilter === 'my'}">★ マイ武器</button>
             <button type="button" class="quick-chip" data-eq="wpn-type" data-val="all" aria-pressed="${ui.weaponFilter === 'all'}">全14種</button>
@@ -676,9 +752,6 @@ export const equipmentView = {
             `).join('')}
           </div>
           <div class="quick-scroll">
-            <button type="button" class="quick-chip" data-eq="toggle-stage-filter" aria-pressed="${stageFilterOn}">
-              ${stageFilterOn ? `✓ ${esc(stageShort)}で作れる武器` : '全ステージ表示'}
-            </button>
             ${ELEM_FILTERS.map(([k, lbl]) => `
               <button type="button" class="quick-chip" data-eq="wpn-elem" data-val="${k}" aria-pressed="${ui.elementFilter === k}">
                 ${k !== 'all' && k !== 'none' ? elemIcon(k, 13) : ''}${lbl}
@@ -687,17 +760,24 @@ export const equipmentView = {
           </div>
         </div>
       ` : ui.cat === 'armors' ? `
-        <div class="quick-row" style="justify-content:space-between;">
-          <div class="seg-group" role="group" aria-label="防具編集モード">
-            <button type="button" class="seg-btn" data-eq="armor-mode" data-val="owned" aria-pressed="${ui.armorEditMode === 'owned'}">✓ 所有</button>
-            <button type="button" class="seg-btn" data-eq="armor-mode" data-val="target" aria-pressed="${ui.armorEditMode === 'target'}">★ 目標</button>
-          </div>
-          ${showT1T2 ? `
-            <div class="seg-group" role="group" aria-label="重ね着デザイン">
-              <button type="button" class="seg-btn" data-eq="armor-dt-mode" data-val="type1" aria-pressed="${ui.armorDesignMode === 'type1'}">T1</button>
-              <button type="button" class="seg-btn" data-eq="armor-dt-mode" data-val="type2" aria-pressed="${ui.armorDesignMode === 'type2'}">T2</button>
+        <div class="quick-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+          ${statusQuickBar}
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div class="seg-group" role="group" aria-label="防具編集モード">
+              <button type="button" class="seg-btn" data-eq="armor-mode" data-val="target" aria-pressed="${ui.armorEditMode === 'target'}">★ 目標</button>
+              <button type="button" class="seg-btn" data-eq="armor-mode" data-val="owned" aria-pressed="${ui.armorEditMode === 'owned'}">✓ 所持</button>
             </div>
-          ` : `<span class="muted" style="font-size:12px;">${ui.armorEditMode === 'owned' ? 'タップで所有切替' : 'タップで目標循環'}</span>`}
+            ${showT1T2 ? `
+              <div class="seg-group" role="group" aria-label="重ね着デザイン">
+                <button type="button" class="seg-btn" data-eq="armor-dt-mode" data-val="type1" aria-pressed="${ui.armorDesignMode === 'type1'}">T1</button>
+                <button type="button" class="seg-btn" data-eq="armor-dt-mode" data-val="type2" aria-pressed="${ui.armorDesignMode === 'type2'}">T2</button>
+              </div>
+            ` : `<span class="muted" style="font-size:12px;">${ui.armorEditMode === 'owned' ? 'タップで所持切替' : 'タップで目標ON/OFF'}</span>`}
+          </div>
+        </div>
+      ` : statusQuickBar ? `
+        <div class="quick-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+          ${statusQuickBar}
         </div>
       ` : '';
 
@@ -706,8 +786,8 @@ export const equipmentView = {
         <div class="eq-sticky">
           ${showArmorTargetGuard ? `
             <div class="mode-guard-bar">
-              <span>★ 目標編集中（今作る→いつか→解除）</span>
-              <button type="button" class="btn-done" data-eq="armor-mode" data-val="owned">完了</button>
+              <span>★ 目標編集中（タップで目標ON/OFF）</span>
+              <button type="button" class="btn-done" data-eq="armor-mode" data-val="owned">所持へ</button>
             </div>
           ` : `
             <div class="cat-tabs" role="tablist">
@@ -760,6 +840,9 @@ export const equipmentView = {
 
       if (act === 'cat') { ui.cat = btn.dataset.val; render(); return; }
       if (act === 'open-filter') { renderFilterDialog(); filterDialog.showModal(); return; }
+      if (act === 'quick-status') { ui.statusFilter = btn.dataset.val; render(); return; }
+      if (act === 'toggle-craftable') { ui.craftableOnly = !ui.craftableOnly; render(); return; }
+      if (act === 'show-all-stages') { ui.craftableOnly = false; render(); return; }
       if (act === 'wpn-type') { ui.weaponFilter = btn.dataset.val; render(); return; }
       if (act === 'wpn-elem') { ui.elementFilter = btn.dataset.val; render(); return; }
       if (act === 'go-mon') { ctx.router.navigate('monsters', { param: btn.dataset.mon }); return; }
@@ -779,22 +862,13 @@ export const equipmentView = {
       if (act === 'reset-filters') {
         ui.query = '';
         ui.statusFilter = 'all';
+        ui.craftableOnly = false;
         ui.rankFilter = 'all';
         ui.skillFilter = '';
         ui.materialFilter = '';
         ui.elementFilter = 'all';
         ui.decoTypeFilter = 'all';
         if (ui.cat === 'weapons') ui.weaponFilter = 'all';
-        render();
-        return;
-      }
-      if (act === 'toggle-stage-filter') {
-        store.mutate((s) => { s.settings.spoilerFilterEnabled = !s.settings.spoilerFilterEnabled; });
-        render();
-        return;
-      }
-      if (act === 'disable-spoiler') {
-        store.mutate((s) => { s.settings.spoilerFilterEnabled = false; });
         render();
         return;
       }
@@ -809,7 +883,7 @@ export const equipmentView = {
       if (act === 'armor-part') {
         const id = btn.dataset.id;
         if (ui.armorEditMode === 'target') {
-          cycleWishlistItem(ctx, id, { mode: 'cycle3' });
+          cycleWishlistItem(ctx, id, { mode: 'toggleTarget' });
         } else {
           toggleOwnedItem(ctx, id, { designType: store.state.settings.trackArmorDesignTypes ? ui.armorDesignMode : null });
         }
@@ -846,44 +920,45 @@ export const equipmentView = {
             }
             p.equipment.ownedIds = [...set];
           });
-          ctx.toast.showUndo(`${ser.seriesName} を一括${allOwned ? '所有解除' : '所有済'}`, {
+          ctx.toast.showUndo(`${ser.seriesName} を一括${allOwned ? '所持解除' : '所持済'}`, {
             onUndo: () => store.restoreSnapshot(prevState)
           });
         }
         return;
       }
       if (act === 'wpn-own') { toggleOwnedItem(ctx, btn.dataset.id); return; }
-      if (act === 'wpn-wl') { cycleWishlistItem(ctx, btn.dataset.id, { mode: 'toggleNow' }); return; }
-      if (act === 'wpn-priority') { cycleWishlistItem(ctx, btn.dataset.id, { mode: btn.dataset.mode }); return; }
+      if (act === 'wpn-wl') { cycleWishlistItem(ctx, btn.dataset.id, { mode: 'toggleTarget' }); return; }
+      if (act === 'wpn-status') {
+        const id = btn.dataset.id;
+        const st = btn.dataset.st;
+        if (st === 'owned') {
+          if (!store.pack.equipment.ownedIds.includes(id)) markEquipmentOwned(ctx, id, { kind: 'weapon' });
+        } else if (st === 'target') {
+          cycleWishlistItem(ctx, id, { mode: 'setTarget' });
+        } else {
+          store.mutate((_, p) => {
+            p.equipment.ownedIds = p.equipment.ownedIds.filter((x) => x !== id);
+            delete p.equipment.wishlist[id];
+          });
+        }
+        return;
+      }
       if (act === 'wpn-cmode') { setWeaponCraftMode(ctx, btn.dataset.id, btn.dataset.mode); return; }
       if (act === 'charm-lv') {
         const id = btn.dataset.id;
         const field = btn.dataset.field;
         const delta = Number(btn.dataset.delta);
-        const maxAllowed = Number(btn.dataset.max || 99);
-        if (delta > 0 && btn.dataset.locked === 'true') {
-          ctx.toast.showSimple('進行度フィルターにより未到達Lvを非表示中です');
-          return;
-        }
         const charm = data.byId.charms.get(id);
         const maxLv = charm?.levels?.length || 1;
         const cp = store.pack.equipment.charmProgress[id] || { ownedLv: 0, targetLv: 0, priority: 'now' };
-        const nextVal = Math.max(0, Math.min(delta > 0 ? maxAllowed : maxLv, (cp[field] || 0) + delta));
+        const nextVal = Math.max(0, Math.min(maxLv, (cp[field] || 0) + delta));
         if (field === 'ownedLv' && nextVal > (cp.ownedLv || 0) && (cp.targetLv || 0) >= nextVal) {
           markEquipmentOwned(ctx, id, { kind: 'charm', targetLv: nextVal });
         } else {
           store.mutate((_, p) => {
-            p.equipment.charmProgress[id] = { ...cp, [field]: nextVal };
+            p.equipment.charmProgress[id] = { ...cp, priority: 'now', [field]: nextVal };
           });
         }
-        return;
-      }
-      if (act === 'charm-prio') {
-        const id = btn.dataset.id;
-        store.mutate((_, p) => {
-          const cp = p.equipment.charmProgress[id] || { ownedLv: 0, targetLv: 0, priority: 'now' };
-          p.equipment.charmProgress[id] = { ...cp, priority: cp.priority === 'later' ? 'now' : 'later' };
-        });
         return;
       }
       if (act === 'deco-cycle') {

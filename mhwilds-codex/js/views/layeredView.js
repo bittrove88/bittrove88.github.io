@@ -54,7 +54,7 @@ export const layeredView = {
     let query = '';
     let activeTag = 'all';
     let filterMode = 'all'; // 'all' | 'fav' | 'worn' | 'custom'
-    let sortMode = 'popular'; // 'popular' | 'new'
+    let sortMode = 'similar'; // 'similar' | 'popular' | 'new'
     let activeDetailId = null;
 
     const getCustomIdSet = () => new Set((store.pack.customData?.layered || []).map((x) => x.id));
@@ -73,7 +73,18 @@ export const layeredView = {
       for (const item of data.layered || []) {
         for (const t of item.tags || []) counts.set(t, (counts.get(t) || 0) + 1);
       }
-      return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
+      const PRIORITY_TAGS = [
+        '露出高め', 'スカート', 'アサシン', '普段着',
+        '制服・メイド', 'サイバー・SF', 'ケモ耳・冬服', '魔女・ファンタジー',
+        '和風・チャイナ', 'ミリタリー', '水着・リゾート', 'キャラ風',
+        '可愛い', 'セクシー', 'ゴシック', 'クール', 'おしゃれ', 'きれいめ', 'ガーリー', '姫・騎士', '海外コーデ'
+      ];
+      return [...counts.keys()].sort((a, b) => {
+        const ia = PRIORITY_TAGS.indexOf(a);
+        const ib = PRIORITY_TAGS.indexOf(b);
+        if (ia !== -1 || ib !== -1) return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        return (counts.get(b) || 0) - (counts.get(a) || 0);
+      });
     };
 
     const getFilteredList = () => {
@@ -101,11 +112,18 @@ export const layeredView = {
 
       if (sortMode === 'new') {
         arr.sort((a, b) => (customIds.has(b.id) ? 1 : 0) - (customIds.has(a.id) ? 1 : 0));
-      } else {
+      } else if (sortMode === 'popular') {
         arr.sort((a, b) => {
           const favDiff = (favSet.has(b.id) ? 1 : 0) - (favSet.has(a.id) ? 1 : 0);
           if (favDiff !== 0) return favDiff;
           return (Number(b.popularity) || 50) - (Number(a.popularity) || 50);
+        });
+      } else {
+        // 'similar': keep similarity-clustered order from layered.json (custom additions first)
+        arr.sort((a, b) => {
+          const custDiff = (customIds.has(b.id) ? 1 : 0) - (customIds.has(a.id) ? 1 : 0);
+          if (custDiff !== 0) return custDiff;
+          return (Number(a.clusterOrder) || 9999) - (Number(b.clusterOrder) || 9999);
         });
       }
       return arr;
@@ -297,8 +315,9 @@ export const layeredView = {
         <div class="zozo-meta-bar tnum">
           <span>${list.length} 件のコーデ</span>
           <div class="seg-group" role="group" aria-label="並び順">
+            <button type="button" class="seg-btn" style="min-height:30px;padding:0 8px;font-size:11px;" data-lay="sort" data-val="similar" aria-pressed="${sortMode === 'similar'}">近い順</button>
             <button type="button" class="seg-btn" style="min-height:30px;padding:0 8px;font-size:11px;" data-lay="sort" data-val="popular" aria-pressed="${sortMode === 'popular'}">人気順</button>
-            <button type="button" class="seg-btn" style="min-height:30px;padding:0 8px;font-size:11px;" data-lay="sort" data-val="new" aria-pressed="${sortMode === 'new'}">マイ追加優先</button>
+            <button type="button" class="seg-btn" style="min-height:30px;padding:0 8px;font-size:11px;" data-lay="sort" data-val="new" aria-pressed="${sortMode === 'new'}">マイ優先</button>
           </div>
         </div>
         <div class="zozo-grid">
@@ -366,6 +385,10 @@ export const layeredView = {
       const wornCount = (pack.layered?.wornIds || []).length;
       const customCount = (pack.customData?.layered || []).length;
       const tags = getAllTags();
+      const tagCounts = new Map();
+      for (const item of data.layered || []) {
+        for (const t of item.tags || []) tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+      }
 
       container.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
@@ -394,9 +417,9 @@ export const layeredView = {
             <button type="button" class="quick-chip" data-lay="mode" data-val="custom" aria-pressed="${filterMode === 'custom'}">✨ マイ追加 (${customCount})</button>
           </div>
           <div class="quick-scroll">
-            <button type="button" class="quick-chip" data-lay="tag" data-val="all" aria-pressed="${activeTag === 'all'}">全テイスト</button>
+            <button type="button" class="quick-chip" data-lay="tag" data-val="all" aria-pressed="${activeTag === 'all'}">全カテゴリ</button>
             ${tags.map((t) => `
-              <button type="button" class="quick-chip" data-lay="tag" data-val="${esc(t)}" aria-pressed="${activeTag === t}">${esc(t)}</button>
+              <button type="button" class="quick-chip" data-lay="tag" data-val="${esc(t)}" aria-pressed="${activeTag === t}">${esc(t)} (${tagCounts.get(t) || 0})</button>
             `).join('')}
           </div>
         </div>

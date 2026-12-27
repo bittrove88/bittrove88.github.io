@@ -307,7 +307,7 @@ export function recommendNextWeapons(data, packState, stageFilterEnabled = true,
  * Aggregate all requirements from wishlisted targets (NO material inventory subtraction).
  * Computes both monster-grouped breakdown AND ranked Recommended Hunting Grounds (おすすめの狩場).
  */
-export function aggregateRequirements(data, packState, scope = 'now') {
+export function aggregateRequirements(data, packState, scope = 'all') {
   const ownedSet = new Set(packState?.equipment?.ownedIds || []);
   const wishlist = packState?.equipment?.wishlist || {};
   const charmProgress = packState?.equipment?.charmProgress || {};
