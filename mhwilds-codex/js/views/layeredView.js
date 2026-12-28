@@ -7,6 +7,7 @@
  */
 
 import { esc, ic } from '../utils/dom.js';
+import { isStageUnlocked } from '../calculator.js';
 
 const PART_DEFS = [
   { key: 'head',  label: '頭', icon: 'ic-part-head' },
@@ -45,7 +46,7 @@ export const layeredView = {
   id: 'layered',
   label: '重ね着コーデ',
   icon: 'ic-sparkle',
-  order: 3,
+  order: 4,
 
   mount(container, ctx) {
     const { store, data, signal } = ctx;
@@ -54,8 +55,20 @@ export const layeredView = {
     let query = '';
     let activeTag = 'all';
     let filterMode = 'all'; // 'all' | 'fav' | 'worn' | 'custom'
+    let craftableOnly = false;
     let sortMode = 'similar'; // 'similar' | 'popular' | 'new'
     let activeDetailId = null;
+
+    const stageShortById = (id) => (data.meta?.stages || []).find((s) => s.id === id)?.label?.split(/[\s（(]/)[0] || id;
+    const isOutfitCraftable = (item, curStage) => {
+      for (const p of PART_DEFS) {
+        const aid = item.parts?.[p.key]?.armorId;
+        if (!aid) continue;
+        const arm = data.byId.armors.get(aid);
+        if (arm && !isStageUnlocked(data, arm.unlockStage, curStage, true)) return false;
+      }
+      return true;
+    };
 
     const getCustomIdSet = () => new Set((store.pack.customData?.layered || []).map((x) => x.id));
 
@@ -164,11 +177,13 @@ export const layeredView = {
         .filter(([k]) => qLower.includes(k))
         .flatMap(([, vals]) => vals.map((v) => v.toLowerCase()));
 
+      const curStage = pack.profile?.currentStage || 'ch1';
       const arr = [...(data.layered || [])].filter((item) => {
         if (!matchesGender(item, gf)) return false;
         if (filterMode === 'fav' && !favSet.has(item.id)) return false;
         if (filterMode === 'worn' && !wornSet.has(item.id)) return false;
         if (filterMode === 'custom' && !customIds.has(item.id)) return false;
+        if (craftableOnly && !isOutfitCraftable(item, curStage)) return false;
         if (activeTag !== 'all' && !(item.tags || []).includes(activeTag)) return false;
         if (qLower) {
           const code = (codeMap.get(item.id) || '').toLowerCase();
@@ -480,6 +495,10 @@ export const layeredView = {
         for (const t of item.tags || []) tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
       }
 
+      const curStage = pack.profile?.currentStage || 'ch1';
+      const stageShort = stageShortById(curStage);
+      const stages = data.meta?.stages || [];
+
       container.innerHTML = `
         <div class="page-head">
           <h1 class="page-title">重ね着カタログ</h1>
@@ -507,6 +526,12 @@ export const layeredView = {
             <button type="button" class="quick-chip" data-lay="mode" data-val="fav" aria-pressed="${filterMode === 'fav'}">♥ お気に入り (${favCount})</button>
             <button type="button" class="quick-chip" data-lay="mode" data-val="worn" aria-pressed="${filterMode === 'worn'}">✓ 着用済 (${wornCount})</button>
             <button type="button" class="quick-chip" data-lay="mode" data-val="custom" aria-pressed="${filterMode === 'custom'}">✨ マイ追加 (${customCount})</button>
+            <button type="button" class="quick-chip" data-lay="toggle-craftable" aria-pressed="${craftableOnly}">
+              ${craftableOnly ? `✓ ${esc(stageShort)}で作れるのみ` : `今作れるのみ (${esc(stageShort)})`}
+            </button>
+            <select class="quick-stage-select" id="lay-stage-select" aria-label="進行度ステージ切替">
+              ${stages.map((s) => `<option value="${esc(s.id)}" ${s.id === curStage ? 'selected' : ''}>進行:${esc(stageShortById(s.id))}</option>`).join('')}
+            </select>
           </div>
           <div class="quick-scroll">
             <button type="button" class="quick-chip" data-lay="tag" data-val="all" aria-pressed="${activeTag === 'all'}">全カテゴリ</button>
@@ -638,6 +663,14 @@ export const layeredView = {
       }
     }, { signal });
 
+    container.addEventListener('change', (e) => {
+      if (e.target.id === 'lay-stage-select') {
+        const st = e.target.value;
+        store.mutate((_, p) => { p.profile.currentStage = st; });
+        ctx.toast.showSimple(`進行度を ${stageShortById(st)} に更新しました`);
+      }
+    }, { signal });
+
     container.addEventListener('click', async (e) => {
       const btn = e.target.closest('button[data-lay]');
       if (!btn) return;
@@ -652,11 +685,12 @@ export const layeredView = {
         return;
       }
       if (act === 'mode') { filterMode = btn.dataset.val; render(); return; }
+      if (act === 'toggle-craftable') { craftableOnly = !craftableOnly; render(); return; }
       if (act === 'tag') { activeTag = btn.dataset.val; render(); return; }
       if (act === 'sort') { sortMode = btn.dataset.val; render(); return; }
-      if (act === 'reset') { query = ''; activeTag = 'all'; filterMode = 'all'; render(); return; }
+      if (act === 'reset') { query = ''; activeTag = 'all'; filterMode = 'all'; craftableOnly = false; render(); return; }
       if (act === 'add' || act === 'bulk') {
-        const { openLayeredModal } = await import('./layeredModal.js?v=2.1.0');
+        const { openLayeredModal } = await import('./layeredModal.js?v=2.2.0');
         openLayeredModal(ctx, { mode: act });
       }
     }, { signal });
@@ -684,7 +718,7 @@ export const layeredView = {
         if (act === 'del') { await deleteCustom(id); return; }
         if (act === 'img' || act === 'edit' || act === 'clone') {
           detailDialog.close();
-          const { openLayeredModal } = await import('./layeredModal.js?v=2.1.0');
+          const { openLayeredModal } = await import('./layeredModal.js?v=2.2.0');
           openLayeredModal(ctx, { mode: act, id });
         }
       }, { signal });

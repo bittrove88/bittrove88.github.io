@@ -5,20 +5,20 @@
  * - Dynamic import() for secondary views/modals to keep initial bundle lightweight
  */
 
-import { Store, KEY_STATE } from './store.js?v=2.1.0';
-import { loadGameData } from './dataLoader.js?v=2.1.0';
-import { Router } from './router.js?v=2.1.0';
-import { ToastManager } from './components/toast.js?v=2.1.0';
-import { aggregateRequirements } from './calculator.js?v=2.1.0';
-import { hubView } from './views/hubView.js?v=2.1.0';
-import { progressView } from './views/progressView.js?v=2.1.0';
-import { equipmentView } from './views/equipmentView.js?v=2.1.0';
-import { layeredView } from './views/layeredView.js?v=2.1.0';
-import { monsterView } from './views/monsterView.js?v=2.1.0';
-import { huntingView } from './views/huntingView.js?v=2.1.0';
-import { mountSettingsView } from './views/settingsView.js?v=2.1.0';
+import { Store, KEY_STATE } from './store.js?v=2.2.0';
+import { loadGameData } from './dataLoader.js?v=2.2.0';
+import { Router } from './router.js?v=2.2.0';
+import { ToastManager } from './components/toast.js?v=2.2.0';
+import { aggregateRequirements } from './calculator.js?v=2.2.0';
+import { hubView } from './views/hubView.js?v=2.2.0';
+import { progressView } from './views/progressView.js?v=2.2.0';
+import { equipmentView } from './views/equipmentView.js?v=2.2.0';
+import { layeredView } from './views/layeredView.js?v=2.2.0';
+import { monsterView } from './views/monsterView.js?v=2.2.0';
+import { huntingView } from './views/huntingView.js?v=2.2.0';
+import { mountSettingsView } from './views/settingsView.js?v=2.2.0';
 import { esc, ic } from './utils/dom.js';
-import { initAllSheetSwipes } from './utils/sheetSwipe.js?v=2.1.0';
+import { initAllSheetSwipes } from './utils/sheetSwipe.js?v=2.2.0';
 
 const settingsRoute = {
   id: 'settings',
