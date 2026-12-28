@@ -37,10 +37,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./css/tokens.css?v=1.5.0">
-  <link rel="stylesheet" href="./css/base.css?v=1.5.0">
-  <link rel="stylesheet" href="./css/layout.css?v=1.5.0">
-  <link rel="stylesheet" href="./css/components.css?v=1.5.0">
+  <link rel="stylesheet" href="./css/tokens.css?v=2.0.0">
+  <link rel="stylesheet" href="./css/base.css?v=2.0.0">
+  <link rel="stylesheet" href="./css/layout.css?v=2.0.0">
+  <link rel="stylesheet" href="./css/components.css?v=2.0.0">
 </head>
 <body>
   <!-- file:// protocol self-contained guard (zero external dependencies) -->
@@ -69,19 +69,11 @@
           <div class="brand-sub">CODEX · SWITCH 2</div>
         </div>
       </div>
-      <div class="side-spoiler-wrap">
-        <button type="button" id="side-spoiler-btn" class="spoiler-pill" aria-pressed="true"></button>
-      </div>
       <nav class="side-nav-list" id="side-nav-list"></nav>
       <div class="side-nav-foot">
-        <button type="button" class="side-nav-btn" data-action="open-tips">
-          <svg class="ic ic-20"><use href="#ic-compass"/></svg>
-          <span class="nav-label">ギルド手帳</span>
-        </button>
         <button type="button" class="side-nav-btn" data-route="settings" id="side-settings-btn">
           <svg class="ic ic-20"><use href="#ic-settings"/></svg>
           <span class="nav-label">設定</span>
-          <span class="notice-dot" hidden></span>
         </button>
         <a class="side-nav-btn" href="/catalog/#mhwilds-codex" style="text-decoration:none;color:var(--text-muted);">
           <svg class="ic ic-20"><use href="#ic-book-open"/></svg>
@@ -94,15 +86,13 @@
     <div class="center-col">
       <!-- Mobile Compact Header (<768px) -->
       <header class="mobile-header" id="mobile-header">
-        <div class="mobile-header-title" id="mobile-header-title">禁足地コーデックス</div>
+        <button type="button" class="mobile-brand-btn" data-route="hub" aria-label="ホームへ戻る">
+          <svg class="ic ic-20 brand-crest" aria-hidden="true"><use href="#ic-guild-crest"/></svg>
+          <span class="mobile-header-title" id="mobile-header-title">禁足地コーデックス</span>
+        </button>
         <div class="mobile-header-actions">
-          <button type="button" id="mobile-spoiler-btn" class="spoiler-pill" aria-pressed="true"></button>
-          <button type="button" class="icon-btn" data-action="open-tips" aria-label="ギルド手帳">
-            <svg class="ic ic-20"><use href="#ic-compass"/></svg>
-          </button>
           <button type="button" class="icon-btn" data-route="settings" id="mobile-settings-btn" aria-label="設定">
             <svg class="ic ic-20"><use href="#ic-settings"/></svg>
-            <span class="notice-dot" hidden></span>
           </button>
         </div>
       </header>
@@ -118,24 +108,12 @@
       <!-- Main View Mount Point -->
       <main id="main-view" class="main-view" tabindex="-1"></main>
     </div>
-
-    <!-- Right Persistent Recommended Hunting Grounds Panel -->
-    <aside class="right-panel" id="right-panel" aria-label="おすすめの狩場"></aside>
   </div>
 
-  <!-- Tablet/PC(1024-1199px) floating hunting-ground toggle when right panel collapsed -->
-  <button type="button" id="tablet-mat-fab" class="tablet-mat-fab" data-action="open-materials" hidden>
-    <svg class="ic ic-20"><use href="#ic-target"/></svg>
-    <span>おすすめ狩場</span>
-    <span class="badge-count" id="tablet-mat-badge" hidden>0</span>
-  </button>
-
-  <!-- Mobile Bottom Thumb Bar (<768px, 6 slots) -->
+  <!-- Mobile Bottom Thumb Bar (<768px, 6 uniform tab slots) -->
   <nav class="bottom-nav" id="bottom-nav" aria-label="下部ナビゲーション"></nav>
 
   <!-- Native <dialog> Bottom Sheets / Modals (0KB) -->
-  <dialog id="material-dialog" class="sheet-dialog" aria-label="おすすめの狩場ドロワー"></dialog>
-  <dialog id="tips-dialog" class="sheet-dialog" aria-label="ギルド手帳クイック早見"></dialog>
   <dialog id="filter-dialog" class="sheet-dialog" aria-label="装備詳細フィルター"></dialog>
   <dialog id="artian-dialog" class="sheet-dialog" aria-label="アーティア武器編集"></dialog>
   <dialog id="layered-dialog" class="sheet-dialog" aria-label="重ね着コーデ追加・編集"></dialog>
@@ -144,6 +122,6 @@
   <!-- Native Top-Layer Undo Toast (popover="manual" + fallback) -->
   <div id="undo-toast" class="undo-toast" popover="manual" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=1.5.0"></script>
+  <script type="module" src="./js/main.js?v=2.0.0"></script>
 </body>
 </html>

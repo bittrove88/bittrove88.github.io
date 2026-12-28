@@ -112,7 +112,6 @@ export function mountMonsterDetail(container, ctx, monsterId) {
             <span class="muted">状態異常:</span>
             ${Object.entries(AILMENT_LABELS).map(([k, l]) => `<span style="margin-right:6px;">${l}<strong>${weaknessMark(mon.ailments?.[k] ?? 0)}</strong></span>`).join('')}
           </div>
-          <button type="button" class="btn-outline btn-sm" data-md="open-ailments">解除早見 →</button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;">
           <span class="muted">破壊部位:</span>
@@ -224,7 +223,6 @@ export function mountMonsterDetail(container, ctx, monsterId) {
     if (!btn) return;
     const act = btn.dataset.md;
     if (act === 'back') { router.navigate('monsters'); return; }
-    if (act === 'open-ailments') { ctx.openTips('ailments'); return; }
     if (act === 'jump-mat') { router.navigate('equipment', { query: { cat: btn.dataset.cat || 'weapons', material: btn.dataset.mat } }); return; }
     if (act === 'toggle-quest') {
       const qid = btn.dataset.qid;

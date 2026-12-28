@@ -479,23 +479,20 @@ export const layeredView = {
       }
 
       container.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <h1>重ね着カタログ</h1>
-            <span class="pill tnum">${gf === 'male' ? `♂ 男性 · ${maleCount}選` : `♀ 女性 · ${femaleCount}選`}</span>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn-primary btn-sm" data-lay="add">＋ コーデ追加</button>
-            <button type="button" class="btn-outline btn-sm" data-lay="bulk">一括追加 / JSON</button>
+        <div class="page-head">
+          <h1 class="page-title">重ね着カタログ</h1>
+          <div class="page-head-actions">
+            <button type="button" class="btn-primary btn-sm" data-lay="add">＋ 追加</button>
+            <button type="button" class="btn-outline btn-sm" data-lay="bulk">一括 / JSON</button>
           </div>
         </div>
 
-        <div class="cat-tabs" role="tablist" aria-label="ハンタータイプ切替" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:6px;">
+        <div class="cat-tabs" role="tablist" aria-label="ハンタータイプ切替" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:4px;">
           <button type="button" class="cat-tab tnum" role="tab" data-lay="gender" data-val="female" aria-selected="${gf === 'female'}">♀ 女性 (${femaleCount})</button>
           <button type="button" class="cat-tab tnum" role="tab" data-lay="gender" data-val="male" aria-selected="${gf === 'male'}">♂ 男性 (${maleCount})</button>
         </div>
 
-        <div class="search-row" style="padding-top:0;padding-bottom:6px;">
+        <div class="search-row">
           <div class="search-box">
             ${ic('ic-search', 16)}
             <input type="search" class="search-input" id="lay-search-input" placeholder="番号(#042)・コーデ名・装備（ラバラ等）・タグで検索..." value="${esc(query)}">
@@ -657,7 +654,7 @@ export const layeredView = {
       if (act === 'sort') { sortMode = btn.dataset.val; render(); return; }
       if (act === 'reset') { query = ''; activeTag = 'all'; filterMode = 'all'; render(); return; }
       if (act === 'add' || act === 'bulk') {
-        const { openLayeredModal } = await import('./layeredModal.js?v=1.5.0');
+        const { openLayeredModal } = await import('./layeredModal.js?v=2.0.0');
         openLayeredModal(ctx, { mode: act });
       }
     }, { signal });
@@ -685,7 +682,7 @@ export const layeredView = {
         if (act === 'del') { await deleteCustom(id); return; }
         if (act === 'img' || act === 'edit' || act === 'clone') {
           detailDialog.close();
-          const { openLayeredModal } = await import('./layeredModal.js?v=1.5.0');
+          const { openLayeredModal } = await import('./layeredModal.js?v=2.0.0');
           openLayeredModal(ctx, { mode: act, id });
         }
       }, { signal });
