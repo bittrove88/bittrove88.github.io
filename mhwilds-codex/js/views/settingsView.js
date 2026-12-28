@@ -32,9 +32,9 @@ export async function mountSettingsView(container, ctx) {
         <h1 class="page-title">設定</h1>
       </div>
 
-      <!-- 1. Display & Playstyle -->
+      <!-- 1. Display Settings -->
       <section class="settings-sec">
-        <div class="sec-head" style="padding-top:4px;"><h2 class="sec-title">1. 表示・プレイスタイル</h2></div>
+        <div class="sec-head" style="padding-top:4px;"><h2 class="sec-title">1. 表示設定</h2></div>
         <div class="setting-row">
           <div>
             <strong>テーマ配色</strong>
@@ -51,19 +51,9 @@ export async function mountSettingsView(container, ctx) {
             <div class="muted" style="font-size:12px;">重ね着カタログの表示とコーデ追加の初期タイプを切り替え</div>
           </div>
           <div class="seg-group">
-            <button type="button" class="seg-btn" data-st="body-type" data-val="female" aria-pressed="${!isMale}">♀ 女性</button>
-            <button type="button" class="seg-btn" data-st="body-type" data-val="male" aria-pressed="${isMale}">♂ 男性</button>
+            <button type="button" class="seg-btn" data-st="body-type" data-val="female" aria-pressed="${!isMale}">女性</button>
+            <button type="button" class="seg-btn" data-st="body-type" data-val="male" aria-pressed="${isMale}">男性</button>
           </div>
-        </div>
-        <div class="setting-row">
-          <div>
-            <strong>防具デザイン2種（T1 / T2）個別管理</strong>
-            <div class="muted" style="font-size:12px;">上位防具の所持チェックをタイプ1・2別々に記録</div>
-          </div>
-          <button type="button" class="choice-btn" data-st="toggle-dt" aria-pressed="${Boolean(s.settings.trackArmorDesignTypes)}">${s.settings.trackArmorDesignTypes ? 'ON' : 'OFF'}</button>
-        </div>
-        <div>
-          <button type="button" class="btn-outline" data-st="reopen-ticket">初回セットアップを再表示</button>
         </div>
       </section>
 
@@ -149,17 +139,7 @@ export async function mountSettingsView(container, ctx) {
     if (act === 'body-type') {
       const val = btn.dataset.val;
       store.mutate((_, p) => { p.profile.hunterBodyType = val; });
-      toast.showSimple(`ハンタータイプを「${val === 'male' ? '♂ 男性' : '♀ 女性'}」に変更しました`);
-      return;
-    }
-    if (act === 'toggle-dt') {
-      store.mutate((s) => { s.settings.trackArmorDesignTypes = !s.settings.trackArmorDesignTypes; });
-      toast.showSimple(`防具T1/T2個別管理を ${store.state.settings.trackArmorDesignTypes ? 'ON' : 'OFF'} にしました`);
-      return;
-    }
-    if (act === 'reopen-ticket') {
-      store.mutate((_, p) => { p.profile.onboardingDone = false; });
-      ctx.router.navigate('hub');
+      toast.showSimple(`ハンタータイプを「${val === 'male' ? '男性' : '女性'}」に変更しました`);
       return;
     }
     if (act === 'export-state') {

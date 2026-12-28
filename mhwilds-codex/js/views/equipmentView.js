@@ -203,7 +203,7 @@ export const equipmentView = {
       // 1. ARMORS
       if (ui.cat === 'armors') {
         const ownedSet = new Set(pack.equipment.ownedIds);
-        const trackDesign = store.state.settings.trackArmorDesignTypes;
+        const trackDesign = true;
 
         const seriesCounts = new Map();
         for (const a of data.armors) {
@@ -339,7 +339,11 @@ export const equipmentView = {
       // 2. WEAPONS
       if (ui.cat === 'weapons') {
         const ownedSet = new Set(pack.equipment.ownedIds);
-        const myWpns = new Set([pack.profile.primaryWeapon, pack.profile.secondaryWeapon]);
+        const myWpns = new Set(
+          Array.isArray(pack.profile.favoriteWeapons)
+            ? pack.profile.favoriteWeapons
+            : [pack.profile.primaryWeapon, pack.profile.secondaryWeapon].filter(Boolean)
+        );
         const filtered = [];
 
         for (const w of data.weapons) {
@@ -714,7 +718,7 @@ export const equipmentView = {
 
     const render = () => {
       const fCount = activeFilterCount();
-      const showT1T2 = ui.cat === 'armors' && ui.armorEditMode === 'owned' && store.state.settings.trackArmorDesignTypes;
+      const showT1T2 = ui.cat === 'armors' && ui.armorEditMode === 'owned';
 
       const pills = [];
       if (ui.statusFilter !== 'all') pills.push({ key: 'status', label: `状態: ${STATUS_LABELS[ui.statusFilter] || ui.statusFilter}` });
@@ -909,7 +913,7 @@ export const equipmentView = {
         if (ui.armorEditMode === 'target') {
           cycleWishlistItem(ctx, id, { mode: 'toggleTarget' });
         } else {
-          toggleOwnedItem(ctx, id, { designType: store.state.settings.trackArmorDesignTypes ? ui.armorDesignMode : null });
+          toggleOwnedItem(ctx, id, { designType: ui.armorDesignMode });
         }
         return;
       }
@@ -1005,7 +1009,7 @@ export const equipmentView = {
         return;
       }
       if (act === 'artian-new' || act === 'artian-edit') {
-        const { openArtianModal } = await import('./artianModal.js?v=2.0.0');
+        const { openArtianModal } = await import('./artianModal.js?v=2.1.0');
         openArtianModal(ctx, act === 'artian-edit' ? btn.dataset.id : null);
       }
     }, { signal });

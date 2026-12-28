@@ -1,9 +1,10 @@
 /**
- * js/views/hubView.js — Next-Weapon & Recommended Hunting Grounds Hub
- * - Story-stage auto-filter for craftable weapons (ZERO story/monster hiding!)
- * - Section 1: これから作るべきおすすめ武器 (with inline 倒す相手 & 必要素材 + 1-tap ★/✓)
- * - Section 2: おすすめの狩場 (auto-generated from checked ★ weapons: quests, fields, bosses & materials)
- * - Section 3: 進捗・コレクションサマリ
+ * js/views/hubView.js — Compact Hunter Dashboard (#hub)
+ * Designed as a "3-second check" home screen without duplicating other tabs:
+ * 1. Compact Hunter Profile Card (Identity + easy inline Edit + integrated 3-cell Progress Strip)
+ * 2. Priority Hunting Ground Digest (top 1–2 quests from ★ targets; full list lives in #hunting)
+ * 3. Next Recommended Weapons (top 3 craftable upgrades for current stage & main/sub weapons)
+ * 4. Favorite Layered Outfits Quick Strip (horizontal preview when favorited, compact link otherwise)
  */
 
 import { esc, ic, elemIcon, sharpnessBar } from '../utils/dom.js';
@@ -13,13 +14,6 @@ import {
   computeCollectionStats
 } from '../calculator.js';
 import { cycleWishlistItem, markEquipmentOwned } from '../components/actions.js';
-
-const STAGE_PRESETS = [
-  { id: 'ch1', label: '下位 Ch.1から' },
-  { id: 'ch4', label: '上位 Ch.4から' },
-  { id: 'hr_end', label: 'HR解放〜歴戦' },
-  { id: 'tu4', label: 'TU4まで全開放' }
-];
 
 const QUEST_CAT_LABELS = {
   free: 'フリー',
@@ -38,116 +32,182 @@ export const hubView = {
   mount(container, ctx) {
     const { store, data, signal, router } = ctx;
     let profileOpen = false;
-    let draftStage = store.pack.profile.currentStage || 'ch1';
-    let draftW1 = store.pack.profile.primaryWeapon || 'great_sword';
-    let draftW2 = store.pack.profile.secondaryWeapon || 'bow';
 
     const render = () => {
       const pack = store.pack;
       const prof = pack.profile;
       const stages = data.meta.stages || [];
       const curStageObj = stages.find((s) => s.id === prof.currentStage) || stages[0];
-      const reqs = aggregateRequirements(data, pack, 'all');
-      const recWeapons = recommendNextWeapons(data, pack, true, 4);
-      const stats = computeCollectionStats(data, pack);
-
-      // 1. First-Launch 10-Second Registration Ticket
-      const ticketHtml = !prof.onboardingDone ? `
-        <section class="onboarding-ticket" aria-label="初回ハンターセットアップ">
-          <div class="ticket-head">
-            <div class="ticket-brand">${ic('ic-guild-crest', 20)} ギルド調査隊 登録票</div>
-            <button type="button" class="icon-btn" data-hub="skip-ticket" style="font-size:12px;padding:0 8px;color:var(--text-muted);">スキップ</button>
-          </div>
-          <div class="ticket-step">
-            <div class="ticket-label">1. 現在のストーリー進行度（作れる武器を自動絞り込み）</div>
-            <div class="stage-grid">
-              ${STAGE_PRESETS.map((p) => `
-                <button type="button" class="choice-btn" data-hub="pick-stage" data-stage="${p.id}" aria-pressed="${draftStage === p.id}">${esc(p.label)}</button>
-              `).join('')}
-            </div>
-          </div>
-          <div class="ticket-step">
-            <div class="ticket-label">2. マイ武器を2本選ぶ（1回目=①主 / 2回目=②副）</div>
-            <div class="wpn-grid-4x4">
-              ${(data.meta.weaponTypes || []).map((w) => {
-                const pick = draftW1 === w.id ? 'primary' : (draftW2 === w.id ? 'secondary' : '');
-                const num = pick === 'primary' ? '①' : (pick === 'secondary' ? '②' : '');
-                return `
-                  <button type="button" class="wpn-pick" data-hub="pick-wpn" data-wpn="${w.id}" ${pick ? `data-pick="${pick}"` : ''}>
-                    ${num ? `<span class="wpn-pick-num">${num}</span>` : ''}
-                    ${ic(`ic-wpn-${w.id}`, 18, 'ic-glyph')}
-                    <span>${esc(w.short)}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-          <div class="ticket-step">
-            <div class="ticket-label">3. ハンタータイプ（重ね着・防具表示）</div>
-            <div class="theme-row">
-              <button type="button" class="choice-btn" data-hub="pick-body" data-body="female" aria-pressed="${prof.hunterBodyType !== 'male'}">♀ 女性</button>
-              <button type="button" class="choice-btn" data-hub="pick-body" data-body="male" aria-pressed="${prof.hunterBodyType === 'male'}">♂ 男性</button>
-            </div>
-          </div>
-          <div class="ticket-step">
-            <div class="ticket-label">4. テーマ</div>
-            <div class="theme-row">
-              <button type="button" class="choice-btn" data-hub="pick-theme" data-theme="dark" aria-pressed="${store.state.settings.theme === 'dark'}">${ic('ic-moon', 16)} 黒曜ダーク</button>
-              <button type="button" class="choice-btn" data-hub="pick-theme" data-theme="light" aria-pressed="${store.state.settings.theme === 'light'}">${ic('ic-sun', 16)} 石紙ライト</button>
-            </div>
-          </div>
-          <button type="button" class="btn-primary btn-full" data-hub="finish-ticket" style="min-height:48px;">狩りを始める</button>
-        </section>
-      ` : '';
-
-      // 2. Compact 48px 1-row Hunter Bar + Inline Profile Editor
       const stageShort = (curStageObj?.label || 'Ch.1').split(' ')[0];
+      const stageFull = curStageObj?.label || stageShort;
+      const stageShortById = (id) => stages.find((s) => s.id === id)?.label?.split(' ')[0] || id;
       const nextStageIdx = stages.findIndex((s) => s.id === prof.currentStage) + 1;
       const nextStage = nextStageIdx > 0 && nextStageIdx < stages.length ? stages[nextStageIdx] : null;
 
+      const wpnMap = new Map((data.meta.weaponTypes || []).map((w) => [w.id, w]));
+      const favWpns = Array.isArray(prof.favoriteWeapons)
+        ? prof.favoriteWeapons.filter((id) => wpnMap.has(id))
+        : [prof.primaryWeapon, prof.secondaryWeapon].filter((id) => wpnMap.has(id));
+      const favWpnSet = new Set(favWpns);
+      const isMale = prof.hunterBodyType === 'male';
+
+      const reqs = aggregateRequirements(data, pack, 'all');
+      const recWeapons = recommendNextWeapons(data, pack, true, 3);
+      const stats = computeCollectionStats(data, pack);
+
+      const favIds = pack.layered?.favoriteIds || [];
+      const allLayered = data.layered || [];
+      const favOutfits = favIds
+        .map((id) => allLayered.find((o) => o.id === id))
+        .filter(Boolean)
+        .slice(0, 6);
+
+      // 1. Compact Hunter Profile Card + Integrated Progress Strip + Inline Editor
       const profileEditorHtml = profileOpen ? `
         <div class="profile-editor">
-          <div style="display:grid;grid-template-columns:100px 1fr;gap:8px;">
+          <div style="display:grid;grid-template-columns:1fr 90px;gap:8px;">
             <label>
-              <span class="muted" style="font-size:12px;">ハンターランク</span>
+              <span class="muted" style="font-size:12px;">ハンター名（任意）</span>
+              <input type="text" maxlength="20" class="field-input" id="hub-name-input" placeholder="ハンター" value="${esc(prof.hunterName || '')}">
+            </label>
+            <label>
+              <span class="muted" style="font-size:12px;">HR</span>
               <input type="number" min="1" max="999" class="field-input tnum" id="hub-hr-input" value="${esc(prof.hr)}">
             </label>
-            <label>
-              <span class="muted" style="font-size:12px;">現在ステージ（作れる武器を自動絞込）</span>
-              <select class="field-select" id="hub-stage-select">
-                ${stages.map((s) => `<option value="${s.id}" ${s.id === prof.currentStage ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
-              </select>
-            </label>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <label>
-              <span class="muted" style="font-size:12px;">① メイン武器</span>
-              <select class="field-select" id="hub-w1-select">
-                ${data.meta.weaponTypes.map((w) => `<option value="${w.id}" ${w.id === prof.primaryWeapon ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
-              </select>
-            </label>
-            <label>
-              <span class="muted" style="font-size:12px;">② サブ武器</span>
-              <select class="field-select" id="hub-w2-select">
-                ${data.meta.weaponTypes.map((w) => `<option value="${w.id}" ${w.id === prof.secondaryWeapon ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
-              </select>
-            </label>
+          <label>
+            <span class="muted" style="font-size:12px;">ストーリー進行度（作れる装備の自動絞込に連動）</span>
+            <select class="field-select" id="hub-stage-select">
+              ${stages.map((s) => `<option value="${s.id}" ${s.id === prof.currentStage ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
+            </select>
+          </label>
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <span class="muted" style="font-size:12px;">お気に入り武器（複数選択可 · ${favWpns.length ? `${favWpns.length}種選択中` : '未選択＝全武器種'}）</span>
+              ${favWpns.length ? '<button type="button" class="btn-outline btn-sm" style="min-height:26px;font-size:11px;padding:0 8px;" data-hub="clear-fav-wpns">全解除</button>' : ''}
+            </div>
+            <div class="wpn-multi-grid">
+              ${(data.meta.weaponTypes || []).map((w) => `
+                <button type="button" class="wpn-multi-btn" data-hub="toggle-fav-wpn" data-wpn="${esc(w.id)}" aria-pressed="${favWpnSet.has(w.id)}">
+                  ${ic(`ic-wpn-${w.id}`, 16, 'ic-glyph')}
+                  <span>${esc(w.short)}</span>
+                </button>
+              `).join('')}
+            </div>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <span class="muted" style="font-size:12px;">ハンタータイプ</span>
             <div class="seg-group">
-              <button type="button" class="seg-btn" data-hub="pick-body" data-body="female" aria-pressed="${prof.hunterBodyType !== 'male'}">♀ 女性</button>
-              <button type="button" class="seg-btn" data-hub="pick-body" data-body="male" aria-pressed="${prof.hunterBodyType === 'male'}">♂ 男性</button>
+              <button type="button" class="seg-btn" data-hub="pick-body" data-body="female" aria-pressed="${!isMale}">女性</button>
+              <button type="button" class="seg-btn" data-hub="pick-body" data-body="male" aria-pressed="${isMale}">男性</button>
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            ${nextStage ? `<button type="button" class="btn-primary" data-hub="advance-stage" data-next="${nextStage.id}">次へ進める（${esc(nextStage.label.split(' ')[0])}） →</button>` : ''}
-            <button type="button" class="btn-outline" data-hub="close-profile">閉じる</button>
+            ${nextStage ? `<button type="button" class="btn-primary btn-sm" data-hub="advance-stage" data-next="${nextStage.id}">次ステージへ（${esc(nextStage.label.split(' ')[0])}） →</button>` : ''}
+            <button type="button" class="btn-outline btn-sm" style="margin-left:auto;" data-hub="close-profile">完了</button>
           </div>
         </div>
       ` : '';
 
-      // 3. Section 1: Next Weapons to Craft (auto-filtered by story stage, ZERO monster hiding)
+      const favWpnsMetaHtml = favWpns.length
+        ? favWpns.slice(0, 4).map((id) => `<span class="hunter-meta-item">${ic(`ic-wpn-${id}`, 15, 'ic-glyph')} ${esc(wpnMap.get(id)?.short || id)}</span>`).join('<span aria-hidden="true">/</span>')
+          + (favWpns.length > 4 ? `<span class="pill tnum">+${favWpns.length - 4}</span>` : '')
+        : '<span class="hunter-meta-item">全武器種</span>';
+
+      const hunterCardHtml = `
+        <section class="hunter-card" aria-label="ハンタープロフィール">
+          <div class="hunter-card-top">
+            <div class="hunter-card-id">
+              ${ic('ic-guild-crest', 20, 'brand-crest')}
+              <div class="hunter-card-name-wrap">
+                <strong class="hunter-card-name">${esc(prof.hunterName?.trim() || 'ハンター')}</strong>
+                <span class="pill pill-inv tnum">HR ${esc(prof.hr)}</span>
+                <span class="pill">${esc(stageShort)}</span>
+              </div>
+            </div>
+            <button type="button" class="btn-outline btn-sm" data-hub="toggle-profile" aria-expanded="${profileOpen}">
+              ${profileOpen ? '閉じる' : '設定・編集'}
+            </button>
+          </div>
+          <div class="hunter-card-meta">
+            ${favWpnsMetaHtml}
+            <span aria-hidden="true">·</span>
+            <span>${isMale ? '男性' : '女性'}</span>
+            <span aria-hidden="true">·</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(stageFull)}</span>
+          </div>
+          ${profileEditorHtml}
+          <div class="hunter-card-stats">
+            <button type="button" class="hunter-stat-cell" data-hub="go-progress">
+              <span class="hunter-stat-lbl">クエ・進捗</span>
+              <span class="hunter-stat-val tnum">${stats.progPct}%</span>
+              <span class="hunter-stat-sub tnum">${stats.progDone}/${stats.progTotal}</span>
+              <div class="hairline-bar"><span style="width:${stats.progPct}%"></span></div>
+            </button>
+            <button type="button" class="hunter-stat-cell" data-hub="go-equip">
+              <span class="hunter-stat-lbl">装備所持</span>
+              <span class="hunter-stat-val tnum">${stats.eqPct}%</span>
+              <span class="hunter-stat-sub tnum">${stats.eqOwned}/${stats.eqTotal}</span>
+              <div class="hairline-bar"><span style="width:${stats.eqPct}%"></span></div>
+            </button>
+            <button type="button" class="hunter-stat-cell" data-hub="open-mats">
+              <span class="hunter-stat-lbl">おすすめ狩場</span>
+              <span class="hunter-stat-val tnum">${reqs.totalHuntingGrounds}件</span>
+              <span class="hunter-stat-sub tnum">目標 ${reqs.totalTargets} · 重ね着 ${favIds.length}</span>
+              <div class="hairline-bar"><span style="width:${Math.min(100, reqs.totalTargets * 20)}%"></span></div>
+            </button>
+          </div>
+        </section>
+      `;
+
+      // 2. Priority Hunting Ground Digest (top 2 only; full list lives in #hunting)
+      const groundsHtml = reqs.recommendedHuntingGrounds.length ? `
+        <div class="hunt-plan-list">
+          ${reqs.recommendedHuntingGrounds.slice(0, 2).map((g, idx) => {
+            const q = g.quest;
+            const catLbl = QUEST_CAT_LABELS[q.category] || q.category;
+            return `
+              <article class="hunt-plan-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                    <span class="pill ${idx === 0 ? 'pill-inv' : ''}">${idx === 0 ? '★ 最優先' : `#${idx + 1}`}</span>
+                    <span class="pill">${esc(catLbl)} ${esc(q.stars || '')}</span>
+                    <span class="pill">${esc(g.fieldName)}</span>
+                    ${!g.unlocked ? `<span class="pill">要${esc(stageShortById(q.unlockStage))}</span>` : ''}
+                  </div>
+                  <button type="button" class="chip-state" style="min-height:30px;padding:0 10px;font-size:11px;white-space:nowrap;flex-shrink:0;" data-hub="toggle-quest" data-qid="${esc(q.id)}" data-state="${g.completed ? 'owned' : 'none'}">
+                    ${g.completed ? '✓ クリア' : '未クリア'}
+                  </button>
+                </div>
+                <strong style="font-size:14px;line-height:1.35;">${esc(q.title)}</strong>
+                ${g.monsters.length ? `
+                  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:5px;">
+                    ${g.monsters.map((mon) => {
+                      const topWeak = Object.entries(mon.weaknesses || {}).filter(([, v]) => v >= 3).slice(0, 2);
+                      return `<button type="button" class="mon-link-pill" data-hub="go-mon" data-mon="${esc(mon.id)}">
+                        ${esc(mon.name)} ${topWeak.map(([el]) => `${elemIcon(el, 12)}◎`).join('')} →
+                      </button>`;
+                    }).join('')}
+                  </div>
+                ` : ''}
+                <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12px;">
+                  ${g.matchedMaterials.map((m) => `<span class="pill pill-alert tnum">${esc(m.name)} ×${m.needed}</span>`).join('')}
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      ` : `
+        <div class="hub-quick-banner" style="flex-direction:column;align-items:stretch;gap:8px;">
+          <div class="muted" style="font-size:12px;">作りたい装備に <strong>★</strong> を入れるか重ね着をお気に入り登録すると、今行くべき最優先クエストがここに表示されます。</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-primary btn-sm" data-hub="go-equip">装備から ★ を選ぶ</button>
+            <button type="button" class="btn-outline btn-sm" data-hub="go-layered">重ね着カタログを見る</button>
+          </div>
+        </div>
+      `;
+
+      // 3. Next Recommended Weapons (top 3 for current stage & main/sub weapon types)
       const recWeaponsHtml = recWeapons.length ? `
         <div class="list-stack">
           ${recWeapons.map(({ weapon: w, reason, isDirectUpgrade, summary }) => {
@@ -158,7 +218,6 @@ export const hubView = {
                   return `<button type="button" class="mon-link-pill" data-hub="go-mon" data-mon="${esc(m.id)}">${esc(m.name)}${pTxt}</button>`;
                 }).join('')
               : '<span class="pill">採取・鉱石のみ</span>';
-
             const matTxt = summary.materials.map((m) => `${esc(m.name)}×${m.qty}`).join('・');
 
             return `
@@ -201,196 +260,143 @@ export const hubView = {
           }).join('')}
         </div>
       ` : `
-        <div class="empty-state" style="padding:16px 8px;">
-          <p>${esc(stageShort)}までで作れるマイ武器候補はすべて所有済です！ストーリーを進めるか、他武器種をチェックできます。</p>
-          <button type="button" class="btn-primary" data-hub="go-equip">武器一覧を見る</button>
+        <div class="hub-quick-banner">
+          <span class="muted" style="font-size:12px;">${esc(stageShort)}までで作れるマイ武器候補はすべて所有済です。</span>
+          <button type="button" class="btn-outline btn-sm" data-hub="go-equip">武器一覧 →</button>
         </div>
       `;
 
-      // 4. Section 2: Recommended Hunting Grounds (auto-generated from checked ★ weapons)
-      const stageShortById = (id) => stages.find((s) => s.id === id)?.label?.split(' ')[0] || id;
-      const groundsHtml = reqs.recommendedHuntingGrounds.length ? `
-        <div class="list-stack">
-          ${reqs.recommendedHuntingGrounds.slice(0, 3).map((g, idx) => {
-            const q = g.quest;
-            const catLbl = QUEST_CAT_LABELS[q.category] || q.category;
+      // 4. Favorite Layered Outfits Quick Strip
+      const layeredSectionHtml = favOutfits.length ? `
+        <div class="sec-head">
+          <h2 class="sec-title">お気に入り重ね着（${favIds.length}着）</h2>
+          <button type="button" class="btn-outline btn-sm" data-hub="go-layered">カタログへ →</button>
+        </div>
+        <div class="hub-fav-strip">
+          ${favOutfits.map((item) => {
+            const ov = pack.layered?.imageOverrides?.[item.id];
+            const imgSrc = ov?.imageUrl || item.imageUrl || '';
             return `
-              <article class="hunt-plan-card">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                    <span class="pill ${idx === 0 ? 'pill-inv' : ''}">${idx === 0 ? '★ おすすめ狩場 #1' : `おすすめ #${idx + 1}`}</span>
-                    <span class="pill">${esc(catLbl)} ${esc(q.stars || '')}</span>
-                    <span class="pill">${esc(g.fieldName)}</span>
-                    ${!g.unlocked ? `<span class="pill">解放: ${esc(stageShortById(q.unlockStage))}</span>` : ''}
-                  </div>
-                  <button type="button" class="chip-state" style="min-height:32px;padding:0 10px;font-size:12px;white-space:nowrap;flex-shrink:0;" data-hub="toggle-quest" data-qid="${esc(q.id)}" data-state="${g.completed ? 'owned' : 'none'}">
-                    ${g.completed ? '✓ クリア済' : 'クリア記録'}
-                  </button>
+              <button type="button" class="hub-fav-card" data-hub="go-layered">
+                <div class="hub-fav-thumb">
+                  ${imgSrc ? `<img src="${esc(imgSrc)}" alt="${esc(item.title)}" loading="lazy" decoding="async" style="object-position:${esc(item.imagePos || '50% 18%')};">` : ''}
+                  ${item.code ? `<span class="hub-fav-code tnum">${esc(item.code)}</span>` : ''}
                 </div>
-                <strong style="font-size:15px;">${esc(q.title)}</strong>
-                ${g.monsters.length ? `
-                  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
-                    <span class="muted" style="font-size:12px;font-weight:700;">倒すボス:</span>
-                    ${g.monsters.map((mon) => {
-                      const topWeak = Object.entries(mon.weaknesses || {}).filter(([, v]) => v >= 3).slice(0, 2);
-                      return `<button type="button" class="mon-link-pill" data-hub="go-mon" data-mon="${esc(mon.id)}">
-                        ${esc(mon.name)} ${topWeak.map(([el]) => `${elemIcon(el, 13)}◎`).join('')} →
-                      </button>`;
-                    }).join('')}
-                  </div>
-                ` : ''}
-                ${g.partsToBreak.length ? `
-                  <div class="part-break-strip" style="margin-bottom:0;">
-                    ${ic('ic-target', 14)} 狙う部位: ${esc(g.partsToBreak.join(' / '))}
-                  </div>
-                ` : ''}
-                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;">
-                  <span class="muted" style="font-weight:700;">取れる必要素材:</span>
-                  ${g.matchedMaterials.map((m) => `<span class="pill pill-alert tnum">${esc(m.name)} ×${m.needed}</span>`).join('')}
-                </div>
-                ${q.note ? `<div class="muted" style="font-size:12px;">${esc(q.note)}</div>` : ''}
-              </article>
+                <div class="hub-fav-title">${esc(item.title)}</div>
+              </button>
             `;
           }).join('')}
         </div>
       ` : `
-        <div class="empty-state" style="padding:14px 8px;">
-          <p>上の「おすすめ武器」または「武器一覧」で作りたい武器に <strong>★</strong> を入れると、おすすめの狩場（クエスト・フィールド・倒すボス・取れる素材）がここに自動で表示されます。</p>
+        <div class="sec-head">
+          <h2 class="sec-title">重ね着カタログ</h2>
+          <button type="button" class="btn-outline btn-sm" data-hub="go-layered">全${allLayered.length}選を見る →</button>
+        </div>
+        <div class="hub-quick-banner">
+          <span class="muted" style="font-size:12px;">気になる重ね着を ♥ お気に入りすると、必要な未所持防具と狩場が自動で連動します。</span>
+          <button type="button" class="btn-outline btn-sm" data-hub="go-layered">探す</button>
         </div>
       `;
 
       container.innerHTML = `
         <div class="page-head">
-          <h1 class="page-title">ハンターハブ</h1>
-          <div class="page-head-actions">
-            <span class="pill tnum">HR ${esc(prof.hr)} · ${esc(stageShort)}</span>
-          </div>
+          <h1 class="page-title">ホーム</h1>
         </div>
-        ${ticketHtml}
-        <button type="button" class="hunter-bar" data-hub="toggle-profile" aria-expanded="${profileOpen}">
-          <span class="hunter-bar-left tnum">
-            <span>HR ${esc(prof.hr)}</span>
-            <span class="muted">·</span>
-            <span>${esc(stageShort)}</span>
-            <span class="muted">｜</span>
-            ${ic(`ic-wpn-${prof.primaryWeapon}`, 18, 'ic-glyph')}
-            ${ic(`ic-wpn-${prof.secondaryWeapon}`, 18, 'ic-glyph')}
-          </span>
-          <span class="hunter-bar-right tnum">
-            <span>${stats.progPct}%</span>
-            ${ic('ic-chevron', 16)}
-          </span>
-        </button>
-        ${profileEditorHtml}
+        ${hunterCardHtml}
 
         <div class="sec-head">
-          <h2 class="sec-title">これから作るべきおすすめ武器（${esc(stageShort)}まで）</h2>
-          <button type="button" class="btn-outline btn-sm" data-hub="go-equip">武器一覧へ →</button>
-        </div>
-        ${recWeaponsHtml}
-
-        <div class="sec-head">
-          <h2 class="sec-title">おすすめの狩場（★目標から自動提案）</h2>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="btn-outline btn-sm" data-hub="go-quests">全クエスト →</button>
-            <button type="button" class="btn-outline btn-sm" data-hub="open-mats">一覧 (${reqs.totalHuntingGrounds})</button>
-          </div>
+          <h2 class="sec-title">いま最優先の狩場</h2>
+          <button type="button" class="btn-outline btn-sm" data-hub="open-mats">
+            ${reqs.totalHuntingGrounds > 0 ? `全${reqs.totalHuntingGrounds}件を見る →` : '狩場タブ →'}
+          </button>
         </div>
         ${groundsHtml}
 
         <div class="sec-head">
-          <h2 class="sec-title">進捗・コレクションサマリ</h2>
-          ${stats.eqPct === 100 ? '<span class="guild-complete-stamp">✓ 100%</span>' : ''}
+          <h2 class="sec-title">次におすすめの武器（${esc(stageShort)}まで）</h2>
+          <button type="button" class="btn-outline btn-sm" data-hub="go-equip">武器一覧 →</button>
         </div>
-        <div class="kpi-strip">
-          <div>
-            <div class="kpi-val tnum">${stats.progPct}%</div>
-            <div class="kpi-lbl tnum">クエ＆進捗 (${stats.progDone}/${stats.progTotal})</div>
-            <div class="hairline-bar"><span style="width:${stats.progPct}%"></span></div>
-          </div>
-          <div>
-            <div class="kpi-val tnum">${stats.eqPct}%</div>
-            <div class="kpi-lbl tnum">装備収集 (${stats.eqOwned}/${stats.eqTotal})</div>
-            <div class="hairline-bar"><span style="width:${stats.eqPct}%"></span></div>
-          </div>
-          <div>
-            <div class="kpi-val tnum">${reqs.totalHuntingGrounds}件</div>
-            <div class="kpi-lbl tnum">おすすめ狩場（目標 ${reqs.totalTargets}件）</div>
-            <div class="hairline-bar"><span style="width:${Math.min(100, reqs.totalTargets * 20)}%"></span></div>
-          </div>
-        </div>
+        ${recWeaponsHtml}
+
+        ${layeredSectionHtml}
       `;
     };
 
     render();
-    store.subscribe(render, signal);
+    store.subscribe(() => {
+      // Avoid clobbering active text/number input focus inside profile editor
+      const activeId = document.activeElement?.id;
+      if (activeId === 'hub-name-input' || activeId === 'hub-hr-input') return;
+      render();
+    }, signal);
 
     container.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-hub]');
       if (!btn) return;
       const act = btn.dataset.hub;
-      if (act === 'pick-stage') {
-        draftStage = btn.dataset.stage;
-        render();
-      } else if (act === 'pick-wpn') {
-        const w = btn.dataset.wpn;
-        if (draftW1 === w) { draftW1 = draftW2; draftW2 = w; }
-        else if (draftW2 === w) { /* keep */ }
-        else { draftW2 = draftW1; draftW1 = w; }
-        render();
-      } else if (act === 'pick-body') {
-        store.mutate((_, p) => { p.profile.hunterBodyType = btn.dataset.body; });
-      } else if (act === 'pick-theme') {
-        store.mutate((s) => { s.settings.theme = btn.dataset.theme; });
-      } else if (act === 'finish-ticket' || act === 'skip-ticket') {
+
+      if (act === 'toggle-profile') { profileOpen = !profileOpen; render(); return; }
+      if (act === 'close-profile') { profileOpen = false; render(); return; }
+      if (act === 'toggle-fav-wpn') {
+        const wid = btn.dataset.wpn;
         store.mutate((_, p) => {
-          if (act === 'finish-ticket') {
-            p.profile.currentStage = draftStage;
-            p.profile.primaryWeapon = draftW1;
-            p.profile.secondaryWeapon = draftW2;
-          }
-          p.profile.onboardingDone = true;
+          const cur = Array.isArray(p.profile.favoriteWeapons)
+            ? [...p.profile.favoriteWeapons]
+            : [p.profile.primaryWeapon, p.profile.secondaryWeapon].filter(Boolean);
+          const idx = cur.indexOf(wid);
+          if (idx >= 0) cur.splice(idx, 1);
+          else cur.push(wid);
+          p.profile.favoriteWeapons = cur;
+          p.profile.primaryWeapon = cur[0] || 'great_sword';
         });
-      } else if (act === 'toggle-profile') {
-        profileOpen = !profileOpen;
-        render();
-      } else if (act === 'close-profile') {
-        profileOpen = false;
-        render();
-      } else if (act === 'advance-stage') {
-        store.mutate((_, p) => { p.profile.currentStage = btn.dataset.next; });
-        ctx.toast.showSimple('進行ステージを更新しました');
-      } else if (act === 'wpn-wl') {
-        cycleWishlistItem(ctx, btn.dataset.id, { mode: 'toggleNow' });
-      } else if (act === 'wpn-own') {
-        markEquipmentOwned(ctx, btn.dataset.id, { kind: 'weapon' });
-      } else if (act === 'toggle-quest') {
+        return;
+      }
+      if (act === 'clear-fav-wpns') {
+        store.mutate((_, p) => {
+          p.profile.favoriteWeapons = [];
+        });
+        return;
+      }
+      if (act === 'pick-body') {
+        store.mutate((_, p) => { p.profile.hunterBodyType = btn.dataset.body; });
+        return;
+      }
+      if (act === 'advance-stage') {
+        const nextId = btn.dataset.next;
+        const lbl = (data.meta.stages || []).find((s) => s.id === nextId)?.label || nextId;
+        store.mutate((_, p) => { p.profile.currentStage = nextId; });
+        ctx.toast.showSimple(`進行度を「${lbl}」へ進めました`);
+        return;
+      }
+      if (act === 'wpn-wl') { cycleWishlistItem(ctx, btn.dataset.id); return; }
+      if (act === 'wpn-own') { markEquipmentOwned(ctx, btn.dataset.id, { kind: 'weapon' }); return; }
+      if (act === 'toggle-quest') {
         const qid = btn.dataset.qid;
         store.mutate((_, p) => {
           const set = new Set(p.progress.completedIds);
           if (set.has(qid)) set.delete(qid); else set.add(qid);
           p.progress.completedIds = [...set];
         });
-      } else if (act === 'go-equip') {
-        router.navigate('equipment', { query: { cat: 'weapons' } });
-      } else if (act === 'go-quests') {
-        router.navigate('progress', { query: { tab: 'quests' } });
-      } else if (act === 'go-mon') {
-        router.navigate('monsters', { param: btn.dataset.mon });
-      } else if (act === 'open-mats') {
-        ctx.openMaterials();
+        return;
       }
+      if (act === 'go-mon') { router.navigate('monsters', { param: btn.dataset.mon }); return; }
+      if (act === 'go-progress') { router.navigate('progress'); return; }
+      if (act === 'go-equip') { router.navigate('equipment', { query: { cat: 'weapons' } }); return; }
+      if (act === 'go-layered') { router.navigate('layered'); return; }
+      if (act === 'open-mats') { ctx.openMaterials(); return; }
     }, { signal });
 
     container.addEventListener('change', (e) => {
-      if (e.target.id === 'hub-hr-input') {
-        store.mutate((_, p) => { p.profile.hr = Math.max(1, Math.min(999, Number(e.target.value) || 1)); });
-      } else if (e.target.id === 'hub-stage-select') {
+      const id = e.target.id;
+      if (id === 'hub-name-input') {
+        store.mutate((_, p) => { p.profile.hunterName = e.target.value.trim().slice(0, 20); });
+        render();
+      } else if (id === 'hub-hr-input') {
+        const v = Math.max(1, Math.min(999, Number(e.target.value) || 1));
+        store.mutate((_, p) => { p.profile.hr = v; });
+        render();
+      } else if (id === 'hub-stage-select') {
         store.mutate((_, p) => { p.profile.currentStage = e.target.value; });
-      } else if (e.target.id === 'hub-w1-select') {
-        store.mutate((_, p) => { p.profile.primaryWeapon = e.target.value; });
-      } else if (e.target.id === 'hub-w2-select') {
-        store.mutate((_, p) => { p.profile.secondaryWeapon = e.target.value; });
       }
     }, { signal });
   }

@@ -186,65 +186,7 @@
   color: var(--text-primary);
 }
 
-/* --- First-Launch 10-Second Guild Registration Ticket --- */
-.onboarding-ticket {
-  max-width: 440px;
-  margin: 0 auto 16px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-control);
-  padding: 12px;
-}
-.ticket-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 0 8px;
-  border-top: 1px solid var(--accent-guild);
-  border-bottom: 1px solid var(--border-hairline);
-  margin-bottom: 12px;
-}
-.ticket-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
-.ticket-brand .ic { color: var(--accent-guild); }
-.ticket-step { margin-bottom: 12px; }
-.ticket-label { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
-.stage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.wpn-grid-4x4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.wpn-pick {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-height: 48px;
-  padding: 4px 2px;
-  border-radius: var(--radius-control);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-control);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-primary);
-  user-select: none;
-}
-.wpn-pick[data-pick="primary"] {
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-ink);
-  border-color: var(--btn-primary-bg);
-}
-.wpn-pick[data-pick="secondary"] {
-  background: var(--bg-surface);
-  border: 2px solid var(--text-primary);
-  color: var(--text-primary);
-}
-.wpn-pick-num {
-  position: absolute;
-  top: 2px;
-  right: 3px;
-  font-size: 10px;
-  font-weight: 700;
-}
-.theme-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+/* --- Compact Hunter Profile Card & Home Hub --- */
 .choice-btn {
   min-height: 44px;
   padding: 0 10px;
@@ -260,50 +202,211 @@
   border-color: var(--btn-primary-bg);
 }
 
-/* --- Hunter Hub --- */
-.hunter-bar {
+.hunter-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-top: 2px solid var(--accent-guild);
+  border-radius: var(--radius-control);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.hunter-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  width: 100%;
-  min-height: 48px;
-  padding: 6px 10px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-control);
-  text-align: left;
-  font-size: 13px;
-  font-weight: 700;
+  padding: 10px 12px 6px;
 }
-.hunter-bar-left { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hunter-bar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.profile-editor {
-  padding: 12px 10px;
-  margin-top: 4px;
-  background: var(--bg-surface);
-  border-left: 2px solid var(--border-control);
-  border-bottom: 1px solid var(--border-hairline);
-  display: grid;
-  gap: 10px;
+.hunter-card-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
 }
-.kpi-strip {
+.hunter-card-id .brand-crest {
+  color: var(--accent-guild);
+  flex-shrink: 0;
+}
+.hunter-card-name-wrap {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hunter-card-name {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
+}
+.hunter-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 12px 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.hunter-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.hunter-card-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border-hairline);
-}
-.kpi-val { font-size: var(--fs-kpi); font-weight: 700; line-height: 1.1; }
-.kpi-lbl { font-size: var(--fs-meta); color: var(--text-muted); margin-top: 2px; }
-.hairline-bar {
-  height: 3px;
-  margin-top: 6px;
+  border-top: 1px solid var(--border-hairline);
   background: var(--bg-subtle);
+}
+.hunter-stat-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 8px 10px;
+  text-align: left;
+  border-right: 1px solid var(--border-hairline);
+  transition: background var(--motion-fast);
+}
+.hunter-stat-cell:last-child { border-right: 0; }
+.hunter-stat-cell:hover { background: var(--bg-surface); }
+.hunter-stat-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+.hunter-stat-val {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+  margin-top: 2px;
+  color: var(--text-primary);
+}
+.hunter-stat-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+.hairline-bar {
+  width: 100%;
+  height: 3px;
+  margin-top: 5px;
+  background: var(--border-hairline);
   border-radius: 2px;
   overflow: hidden;
 }
 .hairline-bar > span { display: block; height: 100%; background: var(--status-owned); }
+
+.profile-editor {
+  padding: 12px;
+  border-top: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  display: grid;
+  gap: 10px;
+}
+.wpn-multi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 4px;
+}
+@media (min-width: 600px) {
+  .wpn-multi-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+.wpn-multi-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px 2px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  transition: background var(--motion-fast), border-color var(--motion-fast);
+}
+.wpn-multi-btn[aria-pressed="true"] {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary-bg);
+}
+
+.hub-quick-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-control);
+  font-size: 13px;
+}
+.hub-fav-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 92px;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0 6px;
+  -webkit-overflow-scrolling: touch;
+}
+.hub-fav-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  text-align: left;
+}
+.hub-fav-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+.hub-fav-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.hub-fav-code {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+.hub-fav-title {
+  padding: 5px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* --- Unified Page Header across ALL tabs --- */
 .page-head {

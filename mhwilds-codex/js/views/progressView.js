@@ -1,7 +1,7 @@
 /**
- * js/views/progressView.js — Quests & Bosses (with Material Links) + Unhidden Story Progress + Camps & Custom Tasks
+ * js/views/progressView.js — Story Progress & Quests (with Boss & Material Links)
  * Zero story hiding: all story chapters & all non-story quests are visible at all times.
- * Checking story progress or clicking "ここまで進めた" sets currentStage for craftable-weapon auto-filtering.
+ * Checking/unchecking story milestones automatically syncs currentStage for craftable-weapon filtering.
  */
 
 import { esc, ic, elemIcon } from '../utils/dom.js';
@@ -18,24 +18,18 @@ const QUEST_CATS = [
 
 const QUEST_CAT_LABELS = Object.fromEntries(QUEST_CATS);
 
-const SAFETY_META = {
-  safe:   { label: '安全(安)', cls: 'pill-owned' },
-  normal: { label: '普通(普)', cls: '' },
-  danger: { label: '危険(▲危)', cls: 'pill-alert' }
-};
-
 export const progressView = {
   id: 'progress',
   label: 'クエスト＆進捗',
   icon: 'ic-list-checks',
-  order: 3,
+  order: 2,
 
   mount(container, ctx) {
     const { store, data, signal, expanded, router } = ctx;
     if (expanded.size === 0) expanded.add('phase_low');
 
     const qTab = ctx.params?.get('tab');
-    let tab = (qTab === 'quests' || qTab === 'camps' || qTab === 'story') ? qTab : 'story'; // 'story' | 'quests' | 'camps'
+    let tab = (qTab === 'quests' || qTab === 'story') ? qTab : 'story'; // 'story' | 'quests'
     let questCat = 'all';
     let onlyNeeded = false;
     let query = '';
@@ -130,8 +124,6 @@ export const progressView = {
       const pack = store.pack;
       const curStage = pack.profile.currentStage;
       const doneSet = new Set(pack.progress.completedIds || []);
-      const discSet = new Set(pack.progress.discoveredCampIds || []);
-      const actSet = new Set(pack.progress.activeCampIds || []);
 
       const allQuests = data.quests || [];
       const qDone = allQuests.filter((q) => doneSet.has(q.id)).length;
@@ -200,9 +192,7 @@ export const progressView = {
                             <div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
                               <span class="pill">${isSide ? `解放目安 ${esc(stageShort(it.unlockStage))}` : esc(stageShort(it.unlockStage))}</span>
                               ${it.priority === 'essential' ? '<span class="pill pill-inv">必須解放</span>' : '<span class="pill">やり込み</span>'}
-                              ${!isSide ? (isCur
-                                ? '<span class="pill pill-owned">現在進行度</span>'
-                                : `<button type="button" class="btn-outline btn-sm" style="min-height:26px;padding:0 8px;font-size:11px;" data-pg="set-stage" data-stage="${esc(it.unlockStage)}">ここまで進めた</button>`) : ''}
+                              ${isCur ? '<span class="pill pill-owned">現在進行度</span>' : ''}
                             </div>
                           </div>
                         </div>
@@ -214,71 +204,6 @@ export const progressView = {
             `;
           }).join('')}
         `;
-      } else {
-        // Camps & Custom Tasks
-        const campsByField = new Map();
-        for (const c of data.progress?.camps || []) {
-          if (!campsByField.has(c.field)) campsByField.set(c.field, []);
-          campsByField.get(c.field).push(c);
-        }
-        const customTasks = pack.progress.customTasks || [];
-        bodyHtml = `
-          <div style="display:flex;flex-direction:column;gap:10px;padding:10px 0;">
-            ${[...campsByField.entries()].map(([fid, list]) => {
-              const fMeta = data.meta.fields?.[fid] || { name: fid, campLimit: 5 };
-              const activeCount = list.filter((c) => actSet.has(c.id)).length;
-              return `
-                <div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border-hairline);font-size:13px;">
-                    <strong>${esc(fMeta.name)}</strong>
-                    <span class="pill tnum">設営中 ${activeCount} / 上限${fMeta.campLimit}</span>
-                  </div>
-                  ${list.map((c) => {
-                    const sm = SAFETY_META[c.safety] || SAFETY_META.normal;
-                    const isDisc = discSet.has(c.id);
-                    const isAct = actSet.has(c.id);
-                    return `
-                      <div style="padding:8px 0;border-bottom:1px solid var(--border-hairline);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                        <div style="min-width:0;flex:1;">
-                          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                            <strong style="font-size:13px;">${esc(c.area)}</strong>
-                            <span class="pill ${sm.cls}">${sm.label}</span>
-                          </div>
-                          <div class="muted" style="font-size:12px;">${esc(c.note)}</div>
-                        </div>
-                        <div style="display:flex;gap:4px;">
-                          <button type="button" class="chip-state" style="padding:0 10px;" data-pg="camp-disc" data-id="${esc(c.id)}" data-state="${isDisc ? 'owned' : 'none'}">${isDisc ? '✓ 発見' : '発見'}</button>
-                          <button type="button" class="chip-state" style="padding:0 10px;" data-pg="camp-act" data-id="${esc(c.id)}" data-field="${esc(fid)}" data-limit="${fMeta.campLimit}" data-state="${isAct ? 'now' : 'none'}">${isAct ? '★ 設営中' : '設営'}</button>
-                        </div>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              `;
-            }).join('')}
-          </div>
-          <div class="sec-head">
-            <h2 class="sec-title">カスタム攻略メモ・タスク</h2>
-            <span class="pill tnum">${customTasks.filter((t) => t.done).length}/${customTasks.length}</span>
-          </div>
-          <form id="custom-task-form" style="display:flex;gap:6px;padding:10px 0;">
-            <input type="text" class="field-input" id="custom-task-input" placeholder="例: アルシュベルド調査クエ確保 / ローカル周回予定..." maxlength="100">
-            <button type="submit" class="btn-primary" style="flex-shrink:0;">＋ 追加</button>
-          </form>
-          ${customTasks.length ? `
-            <div class="list-stack">
-              ${customTasks.map((t) => `
-                <div class="progress-row">
-                  <button type="button" class="check-box" data-pg="ct-toggle" data-id="${esc(t.id)}" aria-pressed="${Boolean(t.done)}">
-                    ${t.done ? ic('ic-check', 18) : ''}
-                  </button>
-                  <span style="flex:1;font-size:13px;${t.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${esc(t.title)}</span>
-                  <button type="button" class="icon-btn" data-pg="ct-del" data-id="${esc(t.id)}" aria-label="削除">${ic('ic-x', 16)}</button>
-                </div>
-              `).join('')}
-            </div>
-          ` : '<div class="empty-state" style="padding:12px 0;"><p>自分だけの周回メモややり込みタスクを自由に追加できます。</p></div>'}
-        `;
       }
 
       container.innerHTML = `
@@ -288,10 +213,9 @@ export const progressView = {
             <span class="pill tnum">${sDone + qDone}/${allStory.length + allQuests.length} 達成</span>
           </div>
         </div>
-        <div class="cat-tabs" role="tablist" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px;">
+        <div class="cat-tabs" role="tablist" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:6px;">
           <button type="button" class="cat-tab tnum" role="tab" data-pg="tab" data-val="story" aria-selected="${tab === 'story'}">ストーリー (${sDone}/${allStory.length})</button>
           <button type="button" class="cat-tab tnum" role="tab" data-pg="tab" data-val="quests" aria-selected="${tab === 'quests'}">クエスト (${qDone}/${allQuests.length})</button>
-          <button type="button" class="cat-tab tnum" role="tab" data-pg="tab" data-val="camps" aria-selected="${tab === 'camps'}">キャンプ (${actSet.size})</button>
         </div>
         ${bodyHtml}
       `;
@@ -322,17 +246,6 @@ export const progressView = {
       }
     }, { signal });
 
-    container.addEventListener('submit', (e) => {
-      if (e.target.id !== 'custom-task-form') return;
-      e.preventDefault();
-      const input = container.querySelector('#custom-task-input');
-      const title = input?.value.trim();
-      if (!title) return;
-      store.mutate((_, p) => {
-        p.progress.customTasks.unshift({ id: `ct_${Date.now().toString(36)}`, title, done: false });
-      });
-    }, { signal });
-
     const mainStoryItems = (data.progress?.phases || [])
       .filter((ph) => ph.id !== 'phase_side')
       .flatMap((ph) => ph.items || []);
@@ -349,75 +262,42 @@ export const progressView = {
       if (act === 'toggle-needed') { onlyNeeded = !onlyNeeded; render(); return; }
       if (act === 'reset-q') { questCat = 'all'; onlyNeeded = false; query = ''; render(); return; }
       if (act === 'go-mon') { router.navigate('monsters', { param: btn.dataset.mon }); return; }
-      if (act === 'set-stage') {
-        const st = btn.dataset.stage;
-        store.mutate((_, p) => { p.profile.currentStage = st; });
-        ctx.toast.showSimple(`進行度を ${stageShort(st)} に更新しました（今作れる装備フィルタに反映）`);
-        return;
-      }
       if (act === 'toggle-ph') {
         if (expanded.has(id)) expanded.delete(id);
         else expanded.add(id);
         render();
       } else if (act === 'toggle-item') {
-        let advancedTo = null;
+        let syncedStage = null;
         store.mutate((_, p) => {
           const set = new Set(p.progress.completedIds);
           const checkingOn = !set.has(id);
           if (checkingOn) {
             set.add(id);
-            const itemStage = itemStageById.get(id);
-            if (itemStage && getStageOrder(data, itemStage) > getStageOrder(data, p.profile.currentStage)) {
-              p.profile.currentStage = itemStage;
-              advancedTo = itemStage;
-            }
           } else {
             set.delete(id);
           }
           p.progress.completedIds = [...set];
-        });
-        if (advancedTo) {
-          ctx.toast.showSimple(`進行度を ${stageShort(advancedTo)} に自動更新しました（今作れる装備フィルタに反映）`);
-        }
-      } else if (act === 'camp-disc') {
-        store.mutate((_, p) => {
-          const set = new Set(p.progress.discoveredCampIds);
-          if (set.has(id)) set.delete(id); else set.add(id);
-          p.progress.discoveredCampIds = [...set];
-        });
-      } else if (act === 'camp-act') {
-        const fid = btn.dataset.field;
-        const limit = Number(btn.dataset.limit || 5);
-        const fieldCampIds = new Set((data.progress?.camps || []).filter((c) => c.field === fid).map((c) => c.id));
-        const curAct = new Set(store.pack.progress.activeCampIds);
-        if (!curAct.has(id)) {
-          const curFieldCount = [...curAct].filter((x) => fieldCampIds.has(x)).length;
-          if (curFieldCount >= limit) {
-            ctx.toast.showSimple(`このフィールドの設営上限（${limit}箇所）に達しています`);
-            return;
+          // For main story items (not side missions), sync currentStage from highest checked milestone
+          if (itemStageById.has(id)) {
+            let maxStage = 'ch1';
+            let maxOrd = getStageOrder(data, 'ch1');
+            for (const [mid, st] of itemStageById.entries()) {
+              if (!set.has(mid)) continue;
+              const ord = getStageOrder(data, st);
+              if (ord > maxOrd) {
+                maxOrd = ord;
+                maxStage = st;
+              }
+            }
+            if (p.profile.currentStage !== maxStage) {
+              p.profile.currentStage = maxStage;
+              syncedStage = maxStage;
+            }
           }
+        });
+        if (syncedStage) {
+          ctx.toast.showSimple(`進行度を ${stageShort(syncedStage)} に更新しました（今作れる装備フィルタに反映）`);
         }
-        store.mutate((_, p) => {
-          const set = new Set(p.progress.activeCampIds);
-          const disc = new Set(p.progress.discoveredCampIds);
-          if (set.has(id)) set.delete(id);
-          else { set.add(id); disc.add(id); }
-          p.progress.activeCampIds = [...set];
-          p.progress.discoveredCampIds = [...disc];
-        });
-      } else if (act === 'ct-toggle') {
-        store.mutate((_, p) => {
-          const t = p.progress.customTasks.find((x) => x.id === id);
-          if (t) t.done = !t.done;
-        });
-      } else if (act === 'ct-del') {
-        const prev = structuredClone(store.state);
-        store.mutate((_, p) => {
-          p.progress.customTasks = p.progress.customTasks.filter((x) => x.id !== id);
-        });
-        ctx.toast.showUndo('カスタムタスクを削除しました', {
-          onUndo: () => store.restoreSnapshot(prev)
-        });
       }
     }, { signal });
   }

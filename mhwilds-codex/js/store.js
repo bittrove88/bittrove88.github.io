@@ -15,9 +15,10 @@ export function createDefaultPackState() {
       hr: 1,
       currentStage: 'ch1',
       hunterBodyType: 'female', // 'female' | 'male'
+      favoriteWeapons: ['great_sword', 'bow'],
       primaryWeapon: 'great_sword',
       secondaryWeapon: 'bow',
-      onboardingDone: false
+      onboardingDone: true
     },
     progress: {
       completedIds: [],
@@ -67,7 +68,7 @@ export function createDefaultState() {
     settings: {
       theme: prefersLight ? 'light' : 'dark',
       spoilerFilterEnabled: true,
-      trackArmorDesignTypes: false
+      trackArmorDesignTypes: true
     },
     packs: {
       'mhwilds-switch2': createDefaultPackState()
@@ -96,7 +97,16 @@ function migrateState(saved) {
   } else {
     const pDef = createDefaultPackState();
     const p = next.packs[next.basePackId];
-    p.profile = { ...pDef.profile, ...(p.profile || {}) };
+    const savedProf = p.profile || {};
+    p.profile = { ...pDef.profile, ...savedProf };
+    if (!Array.isArray(savedProf.favoriteWeapons)) {
+      p.profile.favoriteWeapons = [...new Set([savedProf.primaryWeapon || 'great_sword', savedProf.secondaryWeapon].filter(Boolean))];
+    } else {
+      p.profile.favoriteWeapons = [...new Set(savedProf.favoriteWeapons.filter(Boolean))];
+    }
+    if (p.profile.favoriteWeapons.length) {
+      p.profile.primaryWeapon = p.profile.favoriteWeapons[0];
+    }
     p.progress = { ...pDef.progress, ...(p.progress || {}) };
     p.equipment = { ...pDef.equipment, ...(p.equipment || {}) };
     p.materials = { ...pDef.materials, ...(p.materials || {}) };
@@ -127,6 +137,7 @@ export function smartMergeStates(current, incoming) {
     const cur = out.packs[packId];
     cur.profile.hr = Math.max(Number(cur.profile.hr || 1), Number(incPack.profile?.hr || 1));
     if (incPack.profile?.hunterName && !cur.profile.hunterName) cur.profile.hunterName = incPack.profile.hunterName;
+    cur.profile.favoriteWeapons = [...new Set([...(cur.profile.favoriteWeapons || []), ...(incPack.profile?.favoriteWeapons || [])])];
 
     // Progress sets: union
     cur.progress.completedIds = [...new Set([...cur.progress.completedIds, ...(incPack.progress?.completedIds || [])])];

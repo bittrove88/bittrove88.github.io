@@ -5,36 +5,27 @@
  * - Dynamic import() for secondary views/modals to keep initial bundle lightweight
  */
 
-import { Store, KEY_STATE } from './store.js?v=2.0.0';
-import { loadGameData } from './dataLoader.js?v=2.0.0';
-import { Router } from './router.js?v=2.0.0';
-import { ToastManager } from './components/toast.js?v=2.0.0';
-import { aggregateRequirements } from './calculator.js?v=2.0.0';
-import { hubView } from './views/hubView.js?v=2.0.0';
+import { Store, KEY_STATE } from './store.js?v=2.1.0';
+import { loadGameData } from './dataLoader.js?v=2.1.0';
+import { Router } from './router.js?v=2.1.0';
+import { ToastManager } from './components/toast.js?v=2.1.0';
+import { aggregateRequirements } from './calculator.js?v=2.1.0';
+import { hubView } from './views/hubView.js?v=2.1.0';
+import { progressView } from './views/progressView.js?v=2.1.0';
+import { equipmentView } from './views/equipmentView.js?v=2.1.0';
+import { layeredView } from './views/layeredView.js?v=2.1.0';
+import { monsterView } from './views/monsterView.js?v=2.1.0';
+import { huntingView } from './views/huntingView.js?v=2.1.0';
+import { mountSettingsView } from './views/settingsView.js?v=2.1.0';
 import { esc, ic } from './utils/dom.js';
-import { initAllSheetSwipes } from './utils/sheetSwipe.js?v=2.0.0';
-
-const lazyRoute = (id, label, icon, order, loader, exportName) => ({
-  id, label, icon, order,
-  async mount(container, ctx) {
-    const mod = await loader();
-    return mod[exportName].mount(container, ctx);
-  }
-});
-
-const progressView = lazyRoute('progress', 'クエスト＆進捗', 'ic-list-checks', 2, () => import('./views/progressView.js?v=2.0.0'), 'progressView');
-const equipmentView = lazyRoute('equipment', '装備コレクション', 'ic-shield', 3, () => import('./views/equipmentView.js?v=2.0.0'), 'equipmentView');
-const layeredView = lazyRoute('layered', '重ね着コーデ', 'ic-sparkle', 4, () => import('./views/layeredView.js?v=2.0.0'), 'layeredView');
-const monsterView = lazyRoute('monsters', 'モンスター図鑑', 'ic-book-open', 5, () => import('./views/monsterView.js?v=2.0.0'), 'monsterView');
-const huntingView = lazyRoute('hunting', 'おすすめの狩場', 'ic-target', 6, () => import('./views/huntingView.js?v=2.0.0'), 'huntingView');
+import { initAllSheetSwipes } from './utils/sheetSwipe.js?v=2.1.0';
 
 const settingsRoute = {
   id: 'settings',
   label: '設定',
   icon: 'ic-settings',
   order: 99,
-  async mount(container, ctx) {
-    const { mountSettingsView } = await import('./views/settingsView.js?v=2.0.0');
+  mount(container, ctx) {
     return mountSettingsView(container, ctx);
   }
 };
