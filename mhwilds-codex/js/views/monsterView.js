@@ -14,7 +14,7 @@ export const monsterView = {
 
   async mount(container, ctx) {
     if (ctx.param) {
-      const { mountMonsterDetail } = await import('./monsterDetail.js?v=2.0.0');
+      const { mountMonsterDetail } = await import('./monsterDetail.js?v=2.1.0');
       return mountMonsterDetail(container, ctx, decodeURIComponent(ctx.param));
     }
 

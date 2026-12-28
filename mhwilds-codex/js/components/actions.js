@@ -72,8 +72,8 @@ export function toggleOwnedItem(ctx, id, { designType = null } = {}) {
   const arm = data.byId.armors.get(id);
   const ownedSet = new Set(pack.equipment.ownedIds);
 
-  // Layered Armor T1/T2 mode (High Rank armor only, ownedIds stays Source of Truth)
-  if (designType && arm && arm.rank !== 'low' && store.state.settings.trackArmorDesignTypes) {
+  // Layered Armor T1/T2 mode (standard for High Rank armor; ownedIds stays Source of Truth)
+  if (designType && arm && arm.rank !== 'low') {
     const prevState = structuredClone(store.state);
     const curDt = pack.equipment.ownedDesignTypes[id]
       || (ownedSet.has(id) ? { type1: true, type2: false } : { type1: false, type2: false });

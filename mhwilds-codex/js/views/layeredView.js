@@ -293,7 +293,7 @@ export const layeredView = {
               <div style="display:flex;flex-direction:column;gap:6px;">
                 <div class="layered-tags">
                   ${itemCode ? `<span class="pill pill-inv tnum">${esc(itemCode)}</span>` : ''}
-                  <span class="pill">${item.gender === 'male' ? '♂ 男性' : (item.gender === 'unisex' ? '⚥ 男女兼用' : '♀ 女性')}</span>
+                  <span class="pill">${item.gender === 'male' ? '男性' : (item.gender === 'unisex' ? '男女兼用' : '女性')}</span>
                   ${isCustom ? '<span class="pill pill-inv">マイ追加</span>' : ''}
                   ${isWorn ? '<span class="pill pill-owned">✓ 着用済</span>' : ''}
                   ${(item.tags || []).map((t) => `<button type="button" class="pill" data-ld="pick-tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}
@@ -312,12 +312,14 @@ export const layeredView = {
               ${item.memo ? `<p class="layered-detail-memo">${esc(item.memo)}</p>` : ''}
 
               <div>
-                <div class="ticket-label" style="margin-bottom:4px;">着用アイテム（5部位レシピ）</div>
+                <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">着用アイテム（5部位レシピ）</div>
                 <div class="layered-parts">
                   ${PART_DEFS.map((p) => {
                     const pt = item.parts?.[p.key] || { name: '—', design: 'type2' };
                     const dm = DESIGN_META[pt.design] || DESIGN_META.type2;
                     const hasArmor = Boolean(pt.armorId && data.byId.armors.has(pt.armorId));
+                    const isHiddenPart = pt.design === 'hidden' || /^(非表示|表示なし|なし|インナー)/.test(pt.name || '');
+                    const isDlcOnly = !hasArmor && !isHiddenPart;
                     const armOwned = hasArmor && ownedSet.has(pt.armorId);
                     const armTarget = hasArmor && !armOwned && Boolean(wishlist[pt.armorId]);
                     const pc1 = sanitizeColor(pt.color1, c1);
@@ -330,7 +332,7 @@ export const layeredView = {
                           <div class="layered-part-name-line">
                             <strong class="layered-part-name">${esc(pt.name)}</strong>
                             <span class="pill" title="${esc(dm.label)}">${esc(dm.short)}</span>
-                            ${armOwned ? '<span class="pill pill-owned">✓済</span>' : (armTarget ? '<span class="pill pill-alert">★目標</span>' : '')}
+                            ${armOwned ? '<span class="pill pill-owned">✓済</span>' : (armTarget ? '<span class="pill pill-alert">★目標</span>' : (isDlcOnly ? '<span class="pill">DLC・特典専用</span>' : ''))}
                           </div>
                           ${pt.howToGet ? `<div class="muted" style="font-size:11px;">${esc(pt.howToGet)}</div>` : ''}
                         </div>
@@ -488,8 +490,8 @@ export const layeredView = {
         </div>
 
         <div class="cat-tabs" role="tablist" aria-label="ハンタータイプ切替" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:4px;">
-          <button type="button" class="cat-tab tnum" role="tab" data-lay="gender" data-val="female" aria-selected="${gf === 'female'}">♀ 女性 (${femaleCount})</button>
-          <button type="button" class="cat-tab tnum" role="tab" data-lay="gender" data-val="male" aria-selected="${gf === 'male'}">♂ 男性 (${maleCount})</button>
+          <button type="button" class="cat-tab tnum" role="tab" data-lay="gender" data-val="female" aria-selected="${gf === 'female'}">女性 (${femaleCount})</button>
+          <button type="button" class="cat-tab tnum" role="tab" data-lay="gender" data-val="male" aria-selected="${gf === 'male'}">男性 (${maleCount})</button>
         </div>
 
         <div class="search-row">
@@ -654,7 +656,7 @@ export const layeredView = {
       if (act === 'sort') { sortMode = btn.dataset.val; render(); return; }
       if (act === 'reset') { query = ''; activeTag = 'all'; filterMode = 'all'; render(); return; }
       if (act === 'add' || act === 'bulk') {
-        const { openLayeredModal } = await import('./layeredModal.js?v=2.0.0');
+        const { openLayeredModal } = await import('./layeredModal.js?v=2.1.0');
         openLayeredModal(ctx, { mode: act });
       }
     }, { signal });
@@ -682,7 +684,7 @@ export const layeredView = {
         if (act === 'del') { await deleteCustom(id); return; }
         if (act === 'img' || act === 'edit' || act === 'clone') {
           detailDialog.close();
-          const { openLayeredModal } = await import('./layeredModal.js?v=2.0.0');
+          const { openLayeredModal } = await import('./layeredModal.js?v=2.1.0');
           openLayeredModal(ctx, { mode: act, id });
         }
       }, { signal });

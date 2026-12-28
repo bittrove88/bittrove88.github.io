@@ -254,27 +254,30 @@ export function getWeaponHuntSummary(weapon, data, ownedSet, craftMode = 'upgrad
 }
 
 /**
- * Recommend the best next weapons to craft for the hunter's Primary & Secondary weapons,
+ * Recommend the best next weapons to craft for the hunter's favorite weapon types,
  * automatically filtered by current story stage when stageFilterEnabled is true.
  */
 export function recommendNextWeapons(data, packState, stageFilterEnabled = true, limit = 6) {
   const ownedSet = new Set(packState?.equipment?.ownedIds || []);
   const wishlist = packState?.equipment?.wishlist || {};
   const prof = packState?.profile || {};
-  const primary = prof.primaryWeapon || 'great_sword';
-  const secondary = prof.secondaryWeapon || 'bow';
+  const favList = Array.isArray(prof.favoriteWeapons)
+    ? prof.favoriteWeapons.filter(Boolean)
+    : [prof.primaryWeapon || 'great_sword', prof.secondaryWeapon || 'bow'].filter(Boolean);
+  const favSet = new Set(favList);
+  const leadWpn = favList[0] || null;
   const curStage = prof.currentStage || 'ch1';
   const curOrder = getStageOrder(data, curStage);
 
   const candidates = [];
   for (const w of data.weapons) {
     if (ownedSet.has(w.id)) continue;
-    if (w.weaponType !== primary && w.weaponType !== secondary) continue;
+    if (favSet.size > 0 && !favSet.has(w.weaponType)) continue;
     if (!isStageUnlocked(data, w.unlockStage, curStage, stageFilterEnabled)) continue;
 
     const wOrder = getStageOrder(data, w.unlockStage);
     const isDirectUpgrade = Boolean(w.parentId && ownedSet.has(w.parentId));
-    const isPrimary = w.weaponType === primary;
+    const isLead = leadWpn && w.weaponType === leadWpn;
     const isWishlisted = Boolean(wishlist[w.id]);
 
     let reason = isDirectUpgrade ? '所有武器からすぐ強化可' : (wOrder >= curOrder - 1 ? '現在の進行度おすすめ' : '属性・攻略用候補');
@@ -284,7 +287,7 @@ export function recommendNextWeapons(data, packState, stageFilterEnabled = true,
     }
 
     const score = (isDirectUpgrade ? 40 : 0)
-      + (isPrimary ? 15 : 8)
+      + (isLead ? 15 : 10)
       + wOrder * 6
       + (w.rarity || 1) * 3
       - (isWishlisted ? 5 : 0);
