@@ -1,39 +1,887 @@
 [
-  { "id": "mat_iron_ore", "name": "鉄鉱石", "rarity": 4, "category": "gathering", "sources": [{ "monsterId": null, "rank": "low", "method": "mining", "part": null, "note": "隔ての砂原・各鉱脈" }] },
-  { "id": "mat_carbalite_ore", "name": "カブレライト鉱石", "rarity": 6, "category": "gathering", "sources": [{ "monsterId": null, "rank": "high", "method": "mining", "part": null, "note": "上位フィールド鉱脈全般" }] },
-  { "id": "mat_novacrystal", "name": "ノヴァクリスタル", "rarity": 7, "category": "gathering", "sources": [{ "monsterId": null, "rank": "high", "method": "mining", "part": null, "note": "上位レア鉱脈（油涌き谷・氷霧の断崖）" }] },
-  { "id": "mat_chatacabra_hide", "name": "纏蛙の皮", "rarity": 4, "category": "monster", "sources": [{ "monsterId": "mon_chatacabra", "rank": "low", "method": "carve", "part": null, "note": "下位剥ぎ取り・基本報酬" }] },
-  { "id": "mat_chatacabra_jaw", "name": "纏蛙の顎", "rarity": 4, "category": "monster", "sources": [{ "monsterId": "mon_chatacabra", "rank": "low", "method": "part_break", "part": "頭", "note": "頭部破壊・基本報酬" }] },
-  { "id": "mat_quematrice_scale", "name": "炎尾竜の鱗", "rarity": 4, "category": "monster", "sources": [{ "monsterId": "mon_quematrice", "rank": "low", "method": "carve", "part": null, "note": "下位剥ぎ取り・基本報酬" }] },
-  { "id": "mat_quematrice_tail", "name": "炎尾竜の尻尾", "rarity": 4, "category": "monster", "sources": [{ "monsterId": "mon_quematrice", "rank": "low", "method": "tail_carve", "part": "尻尾（切断）", "note": "尻尾切断剥ぎ取り" }] },
-  { "id": "mat_lala_floret", "name": "刺花蜘蛛の綿毛", "rarity": 4, "category": "monster", "sources": [{ "monsterId": "mon_lala_barina", "rank": "low", "method": "part_break", "part": "腹部（花弁）", "note": "腹部破壊・基本報酬" }] },
-  { "id": "mat_doshaguma_fur", "name": "闢獣の毛", "rarity": 4, "category": "monster", "sources": [{ "monsterId": "mon_doshaguma", "rank": "low", "method": "carve", "part": null, "note": "下位剥ぎ取り・前脚破壊" }] },
-  { "id": "mat_uth_duna_scale", "name": "波衣竜の鱗", "rarity": 5, "category": "monster", "sources": [{ "monsterId": "mon_uth_duna", "rank": "low", "method": "carve", "part": null, "note": "剥ぎ取り・ヴェール破壊" }] },
-  { "id": "mat_uth_duna_plate", "name": "波衣竜の水玉", "rarity": 7, "category": "monster", "sources": [{ "monsterId": "mon_uth_duna", "rank": "high", "method": "part_break", "part": "頭", "note": "上位頭部破壊・調査追加報酬" }] },
-  { "id": "mat_rey_dau_scale", "name": "煌雷竜の鱗", "rarity": 5, "category": "monster", "sources": [{ "monsterId": "mon_rey_dau", "rank": "low", "method": "carve", "part": null, "note": "下位剥ぎ取り・基本報酬" }] },
-  { "id": "mat_rey_dau_horn", "name": "煌雷竜の雷角", "rarity": 6, "category": "monster", "sources": [{ "monsterId": "mon_rey_dau", "rank": "high", "method": "part_break", "part": "頭（角）", "note": "上位頭部破壊（必須）" }] },
-  { "id": "mat_rey_dau_boltgem", "name": "煌雷竜の蒼雷玉", "rarity": 7, "category": "monster", "sources": [{ "monsterId": "mon_rey_dau", "rank": "high", "method": "part_break", "part": "頭（角）", "note": "上位頭部破壊・尻尾剥ぎ取り・調査枠" }] },
-  { "id": "mat_rey_dau_gamma_ticket", "name": "煌雷竜の狩猟証γ", "rarity": 8, "category": "monster", "sources": [{ "monsterId": "mon_rey_dau", "rank": "high", "method": "quest", "part": null, "note": "TU1 歴戦王レ・ダウ クエスト報酬" }] },
-  { "id": "mat_nu_udra_oilskin", "name": "獄焔蛸の油膜", "rarity": 5, "category": "monster", "sources": [{ "monsterId": "mon_nu_udra", "rank": "low", "method": "carve", "part": null, "note": "剥ぎ取り・触腕切断" }] },
-  { "id": "mat_nu_udra_gem", "name": "獄焔蛸の焔玉", "rarity": 7, "category": "monster", "sources": [{ "monsterId": "mon_nu_udra", "rank": "high", "method": "part_break", "part": "頭", "note": "上位頭部破壊・調査枠" }] },
-  { "id": "mat_jin_dahaad_iceplate", "name": "凍峰竜の氷殻", "rarity": 6, "category": "monster", "sources": [{ "monsterId": "mon_jin_dahaad", "rank": "high", "method": "part_break", "part": "背中凍殻（大凍殻）", "note": "背中凍殻破壊・剥ぎ取り" }] },
-  { "id": "mat_jin_dahaad_gem", "name": "凍峰竜の氷玉", "rarity": 7, "category": "monster", "sources": [{ "monsterId": "mon_jin_dahaad", "rank": "high", "method": "part_break", "part": "頭", "note": "上位頭部破壊・調査枠" }] },
-  { "id": "mat_g_arkveld_scale", "name": "護鎖刃竜の上鱗", "rarity": 6, "category": "monster", "sources": [{ "monsterId": "mon_g_arkveld", "rank": "high", "method": "carve", "part": null, "note": "剥ぎ取り・基本報酬" }] },
-  { "id": "mat_g_arkveld_horn", "name": "護鎖刃竜の尖角", "rarity": 6, "category": "monster", "sources": [{ "monsterId": "mon_g_arkveld", "rank": "high", "method": "part_break", "part": "頭", "note": "頭部破壊" }] },
-  { "id": "mat_rathalos_scale_p", "name": "火竜の上鱗", "rarity": 6, "category": "monster", "sources": [{ "monsterId": "mon_rathalos", "rank": "high", "method": "carve", "part": null, "note": "上位剥ぎ取り・基本報酬" }] },
-  { "id": "mat_rathalos_ruby", "name": "火竜の紅玉", "rarity": 7, "category": "monster", "sources": [{ "monsterId": "mon_rathalos", "rank": "high", "method": "part_break", "part": "頭", "note": "上位頭部破壊・尻尾剥ぎ取り・調査枠" }] },
-  { "id": "mat_gore_scale_p", "name": "黒蝕竜の上鱗", "rarity": 6, "category": "monster", "sources": [{ "monsterId": "mon_gore_magala", "rank": "high", "method": "carve", "part": null, "note": "上位剥ぎ取り・基本報酬" }] },
-  { "id": "mat_gore_feeler", "name": "黒蝕竜の尖触角", "rarity": 7, "category": "monster", "sources": [{ "monsterId": "mon_gore_magala", "rank": "high", "method": "part_break", "part": "頭（触角・狂竜化中）", "note": "狂竜化中の頭部破壊（最優先）" }] },
-  { "id": "mat_gore_nyctgem", "name": "黒蝕竜の闇玉", "rarity": 7, "category": "monster", "sources": [{ "monsterId": "mon_gore_magala", "rank": "high", "method": "part_break", "part": "頭（触角・狂竜化中）", "note": "上位頭部破壊・尻尾剥ぎ取り・調査枠" }] },
-  { "id": "mat_arkveld_chain", "name": "鎖刃竜の白鎖刃", "rarity": 7, "category": "monster", "sources": [{ "monsterId": "mon_arkveld", "rank": "high", "method": "part_break", "part": "鎖刃（翼）", "note": "上位鎖刃破壊・剥ぎ取り" }] },
-  { "id": "mat_arkveld_tail", "name": "鎖刃竜の尻尾", "rarity": 6, "category": "monster", "sources": [{ "monsterId": "mon_arkveld", "rank": "high", "method": "tail_carve", "part": "尻尾（切断）", "note": "尻尾切断剥ぎ取り" }] },
-  { "id": "mat_arkveld_gem", "name": "鎖刃竜の宝玉", "rarity": 7, "category": "monster", "sources": [{ "monsterId": "mon_arkveld", "rank": "high", "method": "part_break", "part": "頭", "note": "上位頭部破壊・尻尾剥ぎ取り・調査追加枠" }] },
-  { "id": "mat_hunter_sym_3", "name": "狩猟の証Ⅲ", "rarity": 7, "category": "monster", "sources": [{ "monsterId": "mon_arkveld", "rank": "high", "method": "quest", "part": null, "note": "HR解放後の歴戦★7〜8クエスト報酬" }] },
-  { "id": "mat_mizu_claw", "name": "泡狐竜の尖爪", "rarity": 7, "category": "monster", "sources": [{ "monsterId": "mon_mizutsune", "rank": "high", "method": "part_break", "part": "前爪", "note": "TU1 前爪破壊・基本報酬" }] },
-  { "id": "mat_mizu_orb", "name": "泡狐竜の水玉", "rarity": 7, "category": "monster", "sources": [{ "monsterId": "mon_mizutsune", "rank": "high", "method": "part_break", "part": "頭", "note": "TU1 頭部破壊・尻尾剥ぎ取り・調査枠" }] },
-  { "id": "mat_lagi_shocker", "name": "海竜の高電殻", "rarity": 7, "category": "monster", "sources": [{ "monsterId": "mon_lagiacrus", "rank": "high", "method": "part_break", "part": "背電殻", "note": "TU2 背電殻破壊（必須）" }] },
-  { "id": "mat_lagi_sapphire", "name": "海竜の蒼玉", "rarity": 8, "category": "monster", "sources": [{ "monsterId": "mon_lagiacrus", "rank": "high", "method": "part_break", "part": "頭（角）", "note": "TU2 頭部破壊・尻尾剥ぎ取り・調査枠" }] },
-  { "id": "mat_seregios_blade", "name": "千刃竜の反逆鱗", "rarity": 8, "category": "monster", "sources": [{ "monsterId": "mon_seregios", "rank": "high", "method": "part_break", "part": "頭（角）", "note": "TU3 頭部破壊・尻尾剥ぎ取り・調査枠" }] },
-  { "id": "mat_gog_tar", "name": "巨戟龍の重油殻", "rarity": 8, "category": "monster", "sources": [{ "monsterId": "mon_gogmazios", "rank": "high", "method": "part_break", "part": "背中（撃龍槍落下）", "note": "TU4 背中/翼脚破壊・剥ぎ取り" }] },
-  { "id": "mat_gog_dragonsphire", "name": "戦火の龍神玉", "rarity": 8, "category": "monster", "sources": [{ "monsterId": "mon_gogmazios", "rank": "high", "method": "part_break", "part": "頭（角）", "note": "TU4 頭部破壊・尻尾剥ぎ取り・巨戟アーティア必須" }] }
+  {
+    "id": "mat_iron_ore",
+    "name": "鉄鉱石",
+    "rarity": 4,
+    "category": "gathering",
+    "sources": [
+      {
+        "monsterId": null,
+        "rank": "low",
+        "method": "mining",
+        "part": null,
+        "note": "隔ての砂原・各鉱脈"
+      }
+    ]
+  },
+  {
+    "id": "mat_carbalite_ore",
+    "name": "カブレライト鉱石",
+    "rarity": 6,
+    "category": "gathering",
+    "sources": [
+      {
+        "monsterId": null,
+        "rank": "high",
+        "method": "mining",
+        "part": null,
+        "note": "上位フィールド鉱脈全般"
+      }
+    ]
+  },
+  {
+    "id": "mat_novacrystal",
+    "name": "ノヴァクリスタル",
+    "rarity": 7,
+    "category": "gathering",
+    "sources": [
+      {
+        "monsterId": null,
+        "rank": "high",
+        "method": "mining",
+        "part": null,
+        "note": "上位レア鉱脈（油涌き谷・氷霧の断崖）"
+      }
+    ]
+  },
+  {
+    "id": "mat_chatacabra_hide",
+    "name": "纏蛙の皮",
+    "rarity": 4,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_chatacabra",
+        "rank": "low",
+        "method": "carve",
+        "part": null,
+        "note": "下位剥ぎ取り・基本報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_chatacabra_jaw",
+    "name": "纏蛙の顎",
+    "rarity": 4,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_chatacabra",
+        "rank": "low",
+        "method": "part_break",
+        "part": "頭",
+        "note": "頭部破壊・基本報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_quematrice_scale",
+    "name": "炎尾竜の鱗",
+    "rarity": 4,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_quematrice",
+        "rank": "low",
+        "method": "carve",
+        "part": null,
+        "note": "下位剥ぎ取り・基本報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_quematrice_tail",
+    "name": "炎尾竜の尻尾",
+    "rarity": 4,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_quematrice",
+        "rank": "low",
+        "method": "tail_carve",
+        "part": "尻尾（切断）",
+        "note": "尻尾切断剥ぎ取り"
+      }
+    ]
+  },
+  {
+    "id": "mat_lala_floret",
+    "name": "刺花蜘蛛の綿毛",
+    "rarity": 4,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_lala_barina",
+        "rank": "low",
+        "method": "part_break",
+        "part": "腹部（花弁）",
+        "note": "腹部破壊・基本報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_doshaguma_fur",
+    "name": "闢獣の毛",
+    "rarity": 4,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_doshaguma",
+        "rank": "low",
+        "method": "carve",
+        "part": null,
+        "note": "下位剥ぎ取り・前脚破壊"
+      }
+    ]
+  },
+  {
+    "id": "mat_uth_duna_scale",
+    "name": "波衣竜の鱗",
+    "rarity": 5,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_uth_duna",
+        "rank": "low",
+        "method": "carve",
+        "part": null,
+        "note": "剥ぎ取り・ヴェール破壊"
+      }
+    ]
+  },
+  {
+    "id": "mat_uth_duna_plate",
+    "name": "波衣竜の水玉",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_uth_duna",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭",
+        "note": "上位頭部破壊・調査追加報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_rey_dau_scale",
+    "name": "煌雷竜の鱗",
+    "rarity": 5,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_rey_dau",
+        "rank": "low",
+        "method": "carve",
+        "part": null,
+        "note": "下位剥ぎ取り・基本報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_rey_dau_horn",
+    "name": "煌雷竜の雷角",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_rey_dau",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭（角）",
+        "note": "上位頭部破壊（必須）"
+      }
+    ]
+  },
+  {
+    "id": "mat_rey_dau_boltgem",
+    "name": "煌雷竜の蒼雷玉",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_rey_dau",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭（角）",
+        "note": "上位頭部破壊・尻尾剥ぎ取り・調査枠"
+      }
+    ]
+  },
+  {
+    "id": "mat_rey_dau_gamma_ticket",
+    "name": "煌雷竜の狩猟証γ",
+    "rarity": 8,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_rey_dau",
+        "rank": "high",
+        "method": "quest",
+        "part": null,
+        "note": "TU1 歴戦王レ・ダウ クエスト報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_nu_udra_oilskin",
+    "name": "獄焔蛸の油膜",
+    "rarity": 5,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_nu_udra",
+        "rank": "low",
+        "method": "carve",
+        "part": null,
+        "note": "剥ぎ取り・触腕切断"
+      }
+    ]
+  },
+  {
+    "id": "mat_nu_udra_gem",
+    "name": "獄焔蛸の焔玉",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_nu_udra",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭",
+        "note": "上位頭部破壊・調査枠"
+      }
+    ]
+  },
+  {
+    "id": "mat_jin_dahaad_iceplate",
+    "name": "凍峰竜の氷殻",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_jin_dahaad",
+        "rank": "high",
+        "method": "part_break",
+        "part": "背中凍殻（大凍殻）",
+        "note": "背中凍殻破壊・剥ぎ取り"
+      }
+    ]
+  },
+  {
+    "id": "mat_jin_dahaad_gem",
+    "name": "凍峰竜の氷玉",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_jin_dahaad",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭",
+        "note": "上位頭部破壊・調査枠"
+      }
+    ]
+  },
+  {
+    "id": "mat_g_arkveld_scale",
+    "name": "護鎖刃竜の上鱗",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_g_arkveld",
+        "rank": "high",
+        "method": "carve",
+        "part": null,
+        "note": "剥ぎ取り・基本報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_g_arkveld_horn",
+    "name": "護鎖刃竜の尖角",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_g_arkveld",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭",
+        "note": "頭部破壊"
+      }
+    ]
+  },
+  {
+    "id": "mat_rathalos_scale_p",
+    "name": "火竜の上鱗",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_rathalos",
+        "rank": "high",
+        "method": "carve",
+        "part": null,
+        "note": "上位剥ぎ取り・基本報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_rathalos_ruby",
+    "name": "火竜の紅玉",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_rathalos",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭",
+        "note": "上位頭部破壊・尻尾剥ぎ取り・調査枠"
+      }
+    ]
+  },
+  {
+    "id": "mat_gore_scale_p",
+    "name": "黒蝕竜の上鱗",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_gore_magala",
+        "rank": "high",
+        "method": "carve",
+        "part": null,
+        "note": "上位剥ぎ取り・基本報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_gore_feeler",
+    "name": "黒蝕竜の尖触角",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_gore_magala",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭（触角・狂竜化中）",
+        "note": "狂竜化中の頭部破壊（最優先）"
+      }
+    ]
+  },
+  {
+    "id": "mat_gore_nyctgem",
+    "name": "黒蝕竜の闇玉",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_gore_magala",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭（触角・狂竜化中）",
+        "note": "上位頭部破壊・尻尾剥ぎ取り・調査枠"
+      }
+    ]
+  },
+  {
+    "id": "mat_arkveld_chain",
+    "name": "鎖刃竜の白鎖刃",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_arkveld",
+        "rank": "high",
+        "method": "part_break",
+        "part": "鎖刃（翼）",
+        "note": "上位鎖刃破壊・剥ぎ取り"
+      }
+    ]
+  },
+  {
+    "id": "mat_arkveld_tail",
+    "name": "鎖刃竜の尻尾",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_arkveld",
+        "rank": "high",
+        "method": "tail_carve",
+        "part": "尻尾（切断）",
+        "note": "尻尾切断剥ぎ取り"
+      }
+    ]
+  },
+  {
+    "id": "mat_arkveld_gem",
+    "name": "鎖刃竜の宝玉",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_arkveld",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭",
+        "note": "上位頭部破壊・尻尾剥ぎ取り・調査追加枠"
+      }
+    ]
+  },
+  {
+    "id": "mat_hunter_sym_3",
+    "name": "狩猟の証Ⅲ",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_arkveld",
+        "rank": "high",
+        "method": "quest",
+        "part": null,
+        "note": "HR解放後の歴戦★7〜8クエスト報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_mizu_claw",
+    "name": "泡狐竜の尖爪",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_mizutsune",
+        "rank": "high",
+        "method": "part_break",
+        "part": "前爪",
+        "note": "TU1 前爪破壊・基本報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_mizu_orb",
+    "name": "泡狐竜の水玉",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_mizutsune",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭",
+        "note": "TU1 頭部破壊・尻尾剥ぎ取り・調査枠"
+      }
+    ]
+  },
+  {
+    "id": "mat_lagi_shocker",
+    "name": "海竜の高電殻",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_lagiacrus",
+        "rank": "high",
+        "method": "part_break",
+        "part": "背電殻",
+        "note": "TU2 背電殻破壊（必須）"
+      }
+    ]
+  },
+  {
+    "id": "mat_lagi_sapphire",
+    "name": "海竜の蒼玉",
+    "rarity": 8,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_lagiacrus",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭（角）",
+        "note": "TU2 頭部破壊・尻尾剥ぎ取り・調査枠"
+      }
+    ]
+  },
+  {
+    "id": "mat_seregios_blade",
+    "name": "千刃竜の反逆鱗",
+    "rarity": 8,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_seregios",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭（角）",
+        "note": "TU3 頭部破壊・尻尾剥ぎ取り・調査枠"
+      }
+    ]
+  },
+  {
+    "id": "mat_gog_tar",
+    "name": "巨戟龍の重油殻",
+    "rarity": 8,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_gogmazios",
+        "rank": "high",
+        "method": "part_break",
+        "part": "背中（撃龍槍落下）",
+        "note": "TU4 背中/翼脚破壊・剥ぎ取り"
+      }
+    ]
+  },
+  {
+    "id": "mat_gog_dragonsphire",
+    "name": "戦火の龍神玉",
+    "rarity": 8,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_gogmazios",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭（角）",
+        "note": "TU4 頭部破壊・尻尾剥ぎ取り・巨戟アーティア必須"
+      }
+    ]
+  },
+  {
+    "id": "mat_congalala_pelt",
+    "name": "桃毛獣の上毛",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_congalala",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "緋の森 上位ババコンガ狩猟報酬・剥ぎ取り"
+      }
+    ]
+  },
+  {
+    "id": "mat_balahara_scale",
+    "name": "沙海竜の上鱗",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_balahara",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "隔ての砂原 上位バーラハーラ狩猟報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_rompopolo_hide",
+    "name": "沼噴竜の上皮",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_rompopolo",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "油涌き谷 上位ププロポル狩猟報酬・背中破壊"
+      }
+    ]
+  },
+  {
+    "id": "mat_nerscylla_shell",
+    "name": "影蜘蛛の堅殻",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_nerscylla",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "油涌き谷・氷霧の断崖 上位ネルスキュラ狩猟報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_hirabami_scale",
+    "name": "風鋏竜の上鱗",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_hirabami",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "氷霧の断崖 上位ヒラバミ狩猟報酬・尻尾破壊"
+      }
+    ]
+  },
+  {
+    "id": "mat_ajarakan_carapace",
+    "name": "赫猿獣の堅殻",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_ajarakan",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "油涌き谷 上位アジャラカン狩猟報酬・背中破壊"
+      }
+    ]
+  },
+  {
+    "id": "mat_g_doshaguma_fur",
+    "name": "護闢獣の剛毛",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_g_doshaguma",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "竜都の跡形 上位護竜ドシャグマ狩猟報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_g_rathalos_scale",
+    "name": "護火竜の上鱗",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_g_rathalos",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "竜都の跡形 上位護竜リオレウス狩猟報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_g_ebony_scale",
+    "name": "護兇爪竜の上鱗",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_g_ebony_odogaron",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "竜都の跡形 上位護竜オドガロン亜種狩猟報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_xu_wu_hide",
+    "name": "暗器蛸の上皮",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_xu_wu",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "竜都の跡形 上位シーウー狩猟報酬・触手破壊"
+      }
+    ]
+  },
+  {
+    "id": "mat_zoh_shia_crystal",
+    "name": "白熾龍の白晶殻",
+    "rarity": 7,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_zoh_shia",
+        "rank": "high",
+        "method": "part_break",
+        "part": "頭・翼腕",
+        "note": "竜都の跡形 上位ゾ・シア討伐報酬・頭部破壊"
+      }
+    ]
+  },
+  {
+    "id": "mat_kut_ku_scale",
+    "name": "怪鳥の上鱗",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_yian_kut_ku",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "緋の森 上位イャンクック狩猟報酬・耳破壊"
+      }
+    ]
+  },
+  {
+    "id": "mat_gypceros_hide",
+    "name": "毒怪鳥の上皮",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_gypceros",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "隔ての砂原・緋の森 上位ゲリョス狩猟報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_rathian_scale",
+    "name": "雌火竜の上鱗",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_rathian",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "隔ての砂原・緋の森 上位リオレイア狩猟報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_g_fulgur_pelt",
+    "name": "護雷顎竜の上毛皮",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_g_fulgur_anjanath",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "竜都の跡形 上位護竜アンジャナフ亜種狩猟報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_gravios_carapace",
+    "name": "鎧竜の堅殻",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_gravios",
+        "rank": "high",
+        "method": "part_break",
+        "part": "胸部",
+        "note": "油涌き谷 上位グラビモス狩猟報酬・胸部破壊"
+      }
+    ]
+  },
+  {
+    "id": "mat_blangonga_pelt",
+    "name": "雪獅子の剛毛",
+    "rarity": 6,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_blangonga",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "氷霧の断崖 上位ドドブランゴ狩猟報酬・牙破壊"
+      }
+    ]
+  },
+  {
+    "id": "mat_omega_core",
+    "name": "オメガの駆動コア",
+    "rarity": 8,
+    "category": "monster",
+    "sources": [
+      {
+        "monsterId": "mon_omega_planetes",
+        "rank": "high",
+        "method": "target",
+        "part": "本体",
+        "note": "TU3 オメガ・プラネテス討伐報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_arena_coin",
+    "name": "闘技場コイン",
+    "rarity": 6,
+    "category": "ticket",
+    "sources": [
+      {
+        "monsterId": null,
+        "rank": "high",
+        "method": "quest_reward",
+        "part": null,
+        "note": "大集会所 闘技大会・チャレンジクエストクリア報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_festival_ticket",
+    "name": "交わりの祭事チケット",
+    "rarity": 6,
+    "category": "ticket",
+    "sources": [
+      {
+        "monsterId": null,
+        "rank": "high",
+        "method": "quest_reward",
+        "part": null,
+        "note": "季節イベント（花舞の儀・踊火の儀等）＆イベクエ報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_trade_cloth",
+    "name": "もちもの交換の希少布",
+    "rarity": 6,
+    "category": "special",
+    "sources": [
+      {
+        "monsterId": null,
+        "rank": "high",
+        "method": "quest_reward",
+        "part": null,
+        "note": "各地の村人もちもの交換・サイドミッション報酬"
+      }
+    ]
+  },
+  {
+    "id": "mat_ancient_relic",
+    "name": "古びた竜彫貨・遺物",
+    "rarity": 6,
+    "category": "gathering",
+    "sources": [
+      {
+        "monsterId": null,
+        "rank": "high",
+        "method": "gathering",
+        "part": null,
+        "note": "各地の骨塚・鉱脈・遺物採集＆調査クエスト報酬"
+      }
+    ]
+  }
 ]

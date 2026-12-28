@@ -156,11 +156,8 @@ export function openArtianModal(ctx, editId = null) {
     `;
   };
 
-  const cleanup = () => {
-    dialog.removeEventListener('click', onClick);
-    dialog.removeEventListener('change', onChange);
-    dialog.removeEventListener('input', onInput);
-  };
+  const ac = new AbortController();
+  const cleanup = () => ac.abort();
 
   const onInput = (e) => {
     if (e.target.id === 'am-name') draft.name = e.target.value;
@@ -173,12 +170,12 @@ export function openArtianModal(ctx, editId = null) {
     if (e.target.id === 'am-group') draft.groupSkillId = e.target.value;
   };
   const onClick = (e) => {
-    if (e.target === dialog) { dialog.close(); cleanup(); return; }
+    if (e.target === dialog) { dialog.close(); return; }
     const btn = e.target.closest('button[data-am]');
     if (!btn) return;
     const act = btn.dataset.am;
 
-    if (act === 'close') { dialog.close(); cleanup(); return; }
+    if (act === 'close') { dialog.close(); return; }
     if (act === 'status') { draft.status = btn.dataset.val; render(); return; }
     if (act === 'elem') { draft.element = btn.dataset.val; render(); return; }
     if (act === 'add-part' && draft.parts.length < 3) { draft.parts.push(btn.dataset.val); render(); return; }
@@ -196,7 +193,6 @@ export function openArtianModal(ctx, editId = null) {
         else p.equipment.artianItems.unshift(structuredClone(draft));
       });
       dialog.close();
-      cleanup();
       toast.showSimple(`${draft.name} を保存しました`);
       return;
     }
@@ -208,7 +204,6 @@ export function openArtianModal(ctx, editId = null) {
       copy.name = `${copy.name.replace(/（目標）|（所有）/g, '')}（所有）`;
       store.mutate((_, p) => { p.equipment.artianItems.unshift(copy); });
       dialog.close();
-      cleanup();
       toast.showSimple(`${copy.name} を複製しました`);
       return;
     }
@@ -219,16 +214,16 @@ export function openArtianModal(ctx, editId = null) {
         p.equipment.artianItems = p.equipment.artianItems.filter((x) => x.id !== draft.id);
       });
       dialog.close();
-      cleanup();
       toast.showUndo('アーティア個体を削除しました', {
         onUndo: () => store.restoreSnapshot(prev)
       });
     }
   };
 
-  dialog.addEventListener('click', onClick);
-  dialog.addEventListener('change', onChange);
-  dialog.addEventListener('input', onInput);
+  dialog.addEventListener('close', cleanup, { once: true });
+  dialog.addEventListener('click', onClick, { signal: ac.signal });
+  dialog.addEventListener('change', onChange, { signal: ac.signal });
+  dialog.addEventListener('input', onInput, { signal: ac.signal });
   render();
   dialog.showModal();
 }

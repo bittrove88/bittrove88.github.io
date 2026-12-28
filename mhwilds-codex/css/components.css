@@ -18,16 +18,6 @@
 .icon-btn:hover { background: var(--bg-subtle); }
 .icon-btn:active { transform: scale(0.96); }
 
-.notice-dot {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--status-target);
-}
-
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -67,33 +57,8 @@
   color: var(--status-alert-txt);
 }
 
-.btn-sm { min-height: 36px; padding: 0 10px; font-size: 12px; }
+.btn-sm { min-height: 36px; padding: 0 10px; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
 .btn-full { width: 100%; }
-
-/* Spoiler Shield Pill */
-.spoiler-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 36px;
-  padding: 4px 10px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--border-control);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  user-select: none;
-}
-.spoiler-pill[aria-pressed="true"] {
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-ink);
-  border-color: var(--btn-primary-bg);
-}
-.spoiler-pill[aria-pressed="false"] {
-  background: transparent;
-  color: var(--text-primary);
-  border-color: var(--status-target);
-}
 
 /* Storage Warning Bar (min-height 44px) */
 .storage-warn-bar {
@@ -340,18 +305,48 @@
 }
 .hairline-bar > span { display: block; height: 100%; background: var(--status-owned); }
 
-/* --- Sticky Filter Bar (<=88px strict cap on mobile) --- */
+/* --- Unified Page Header across ALL tabs --- */
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0 0 10px;
+}
+.page-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  min-width: 0;
+}
+.page-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.hunt-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* --- Sticky Filter Bar (aligned with 12px mobile / 24px desktop gutter) --- */
 .eq-sticky {
   position: sticky;
   top: 0;
   z-index: 20;
   background: var(--bg-canvas);
   border-bottom: 1px solid var(--border-hairline);
-  margin: 0 -8px;
-  padding: 0 8px 6px;
+  margin: 0 -12px 8px;
+  padding: 0 12px 8px;
 }
 @media (min-width: 768px) {
-  .eq-sticky { margin: 0; padding: 0 0 8px; }
+  .eq-sticky { margin: 0 0 10px; padding: 0 0 8px; }
 }
 .cat-tabs {
   display: grid;
@@ -379,7 +374,7 @@
   background: var(--nav-active-bar);
 }
 
-/* Sticky Armor Target-Mode Protection Strip (40px, replaces cat-tabs when active, line-only polarity) */
+/* Sticky Armor Target-Mode Protection Strip (40px, line-only polarity) */
 .mode-guard-bar {
   display: flex;
   align-items: center;
@@ -407,7 +402,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-top: 6px;
+  padding: 6px 0;
 }
 .search-box {
   position: relative;

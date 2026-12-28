@@ -47,9 +47,8 @@ export const hubView = {
       const prof = pack.profile;
       const stages = data.meta.stages || [];
       const curStageObj = stages.find((s) => s.id === prof.currentStage) || stages[0];
-      const stageFilterOn = store.state.settings.spoilerFilterEnabled;
       const reqs = aggregateRequirements(data, pack, 'all');
-      const recWeapons = recommendNextWeapons(data, pack, stageFilterOn, 4);
+      const recWeapons = recommendNextWeapons(data, pack, true, 4);
       const stats = computeCollectionStats(data, pack);
 
       // 1. First-Launch 10-Second Registration Ticket
@@ -224,7 +223,7 @@ export const hubView = {
                     <span class="pill">${esc(g.fieldName)}</span>
                     ${!g.unlocked ? `<span class="pill">解放: ${esc(stageShortById(q.unlockStage))}</span>` : ''}
                   </div>
-                  <button type="button" class="chip-state" style="min-height:32px;padding:0 10px;font-size:12px;" data-hub="toggle-quest" data-qid="${esc(q.id)}" data-state="${g.completed ? 'owned' : 'none'}">
+                  <button type="button" class="chip-state" style="min-height:32px;padding:0 10px;font-size:12px;white-space:nowrap;flex-shrink:0;" data-hub="toggle-quest" data-qid="${esc(q.id)}" data-state="${g.completed ? 'owned' : 'none'}">
                     ${g.completed ? '✓ クリア済' : 'クリア記録'}
                   </button>
                 </div>
@@ -261,7 +260,12 @@ export const hubView = {
       `;
 
       container.innerHTML = `
-        <h1 class="sr-only">ハンターハブ</h1>
+        <div class="page-head">
+          <h1 class="page-title">ハンターハブ</h1>
+          <div class="page-head-actions">
+            <span class="pill tnum">HR ${esc(prof.hr)} · ${esc(stageShort)}</span>
+          </div>
+        </div>
         ${ticketHtml}
         <button type="button" class="hunter-bar" data-hub="toggle-profile" aria-expanded="${profileOpen}">
           <span class="hunter-bar-left tnum">
@@ -280,7 +284,7 @@ export const hubView = {
         ${profileEditorHtml}
 
         <div class="sec-head">
-          <h2 class="sec-title">これから作るべきおすすめ武器${stageFilterOn ? `（${esc(stageShort)}まで）` : ''}</h2>
+          <h2 class="sec-title">これから作るべきおすすめ武器（${esc(stageShort)}まで）</h2>
           <button type="button" class="btn-outline btn-sm" data-hub="go-equip">武器一覧へ →</button>
         </div>
         ${recWeaponsHtml}

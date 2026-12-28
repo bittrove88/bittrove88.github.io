@@ -14,7 +14,7 @@ export const monsterView = {
 
   async mount(container, ctx) {
     if (ctx.param) {
-      const { mountMonsterDetail } = await import('./monsterDetail.js');
+      const { mountMonsterDetail } = await import('./monsterDetail.js?v=2.0.0');
       return mountMonsterDetail(container, ctx, decodeURIComponent(ctx.param));
     }
 
@@ -91,8 +91,13 @@ export const monsterView = {
     const render = () => {
       const fields = Object.entries(data.meta.fields || {});
       container.innerHTML = `
-        <h1 style="margin-bottom:8px;">モンスター図鑑（全${data.monsters.length}体）</h1>
-        <div class="search-row" style="padding-top:0;padding-bottom:6px;">
+        <div class="page-head">
+          <h1 class="page-title">モンスター図鑑</h1>
+          <div class="page-head-actions">
+            <span class="pill tnum">全${data.monsters.length}体</span>
+          </div>
+        </div>
+        <div class="search-row">
           <div class="search-box">
             ${ic('ic-search', 16)}
             <input type="search" class="search-input" id="mon-search-input" placeholder="モンスター名・種族で検索..." value="${esc(query)}">

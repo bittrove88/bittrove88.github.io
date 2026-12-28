@@ -282,8 +282,13 @@ export const progressView = {
       }
 
       container.innerHTML = `
-        <h1 style="margin-bottom:8px;">クエスト＆進捗</h1>
-        <div class="cat-tabs" role="tablist" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+        <div class="page-head">
+          <h1 class="page-title">クエスト＆進捗</h1>
+          <div class="page-head-actions">
+            <span class="pill tnum">${sDone + qDone}/${allStory.length + allQuests.length} 達成</span>
+          </div>
+        </div>
+        <div class="cat-tabs" role="tablist" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px;">
           <button type="button" class="cat-tab tnum" role="tab" data-pg="tab" data-val="story" aria-selected="${tab === 'story'}">ストーリー (${sDone}/${allStory.length})</button>
           <button type="button" class="cat-tab tnum" role="tab" data-pg="tab" data-val="quests" aria-selected="${tab === 'quests'}">クエスト (${qDone}/${allQuests.length})</button>
           <button type="button" class="cat-tab tnum" role="tab" data-pg="tab" data-val="camps" aria-selected="${tab === 'camps'}">キャンプ (${actSet.size})</button>

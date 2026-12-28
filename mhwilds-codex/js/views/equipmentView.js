@@ -796,8 +796,16 @@ export const equipmentView = {
         </div>
       ` : '';
 
+      const ownedTotal = store.pack.equipment.ownedIds.length;
+      const targetTotal = Object.keys(store.pack.equipment.wishlist || {}).length;
+
       container.innerHTML = `
-        <h1 class="sr-only">装備コレクション</h1>
+        <div class="page-head">
+          <h1 class="page-title">装備コレクション</h1>
+          <div class="page-head-actions">
+            <span class="pill tnum">所持 ${ownedTotal} · ★目標 ${targetTotal}</span>
+          </div>
+        </div>
         <div class="eq-sticky">
           <div class="cat-tabs" role="tablist">
             ${[['weapons', '武器'], ['armors', '防具'], ['charms', '護石'], ['decorations', '装飾'], ['artian', 'アーティア']].map(([k, l]) =>
@@ -997,7 +1005,7 @@ export const equipmentView = {
         return;
       }
       if (act === 'artian-new' || act === 'artian-edit') {
-        const { openArtianModal } = await import('./artianModal.js');
+        const { openArtianModal } = await import('./artianModal.js?v=2.0.0');
         openArtianModal(ctx, act === 'artian-edit' ? btn.dataset.id : null);
       }
     }, { signal });

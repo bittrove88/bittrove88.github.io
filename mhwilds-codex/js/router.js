@@ -83,7 +83,7 @@ export class Router {
       return;
     }
 
-    const numRoutes = ['hub', 'progress', 'equipment', 'layered', 'monsters'];
+    const numRoutes = ['hub', 'progress', 'equipment', 'layered', 'monsters', 'hunting'];
     const idx = Number(e.key) - 1;
     if (idx >= 0 && idx < numRoutes.length && !e.ctrlKey && !e.metaKey && !e.altKey) {
       this.navigate(numRoutes[idx]);
@@ -123,14 +123,12 @@ export class Router {
       expanded: this.getExpandedSet(id)
     };
 
-    // Update nav active states & header title
+    // Update nav active states
     document.querySelectorAll('[data-route]').forEach((btn) => {
       const active = btn.dataset.route === id;
       btn.setAttribute('aria-current', active ? 'page' : 'false');
       btn.classList.toggle('is-active', active);
     });
-    const mTitle = document.getElementById('mobile-header-title');
-    if (mTitle) mTitle.textContent = route.label;
 
     const cleanup = await route.mount(this.mountEl, ctx);
     if (typeof cleanup === 'function') this.currentCleanup = cleanup;
