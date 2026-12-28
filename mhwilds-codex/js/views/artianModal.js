@@ -1,6 +1,8 @@
 /**
- * js/views/artianModal.js — Dynamically imported Artian / Gogmazios Artian
- * 5-tap keyboard-free chip builder + 1-tap Duplicate Target -> Owned + Safe Delete.
+ * js/views/artianModal.js — Artian / Gogmazios Artian Builder Modal
+ * - Supports all 5 Elements + 4 Status Ailments (麻痺/爆破/毒/睡眠) + 無
+ * - 1-tap popular presets (攻4斬1 / 攻3斬2 / 属4斬1 / 会心特化 / 弾強化) + Clear buttons
+ * - 1-tap Duplicate Target -> Owned + Safe Undo Delete + AbortController cleanup
  */
 
 import { esc, ic } from '../utils/dom.js';
@@ -22,23 +24,35 @@ const ELEMS = [
   { id: 'thunder', label: '雷' },
   { id: 'ice', label: '氷' },
   { id: 'dragon', label: '龍' },
-  { id: '', label: '無/状態' }
+  { id: 'paralysis', label: '麻痺' },
+  { id: 'blast', label: '爆破' },
+  { id: 'poison', label: '毒' },
+  { id: 'sleep', label: '睡眠' },
+  { id: '', label: '無' }
+];
+const PRESETS = [
+  { id: 'atk4shp1', label: '攻4斬1', parts: ['attack', 'attack', 'attack'], bonuses: ['attack', 'attack', 'attack', 'attack', 'sharpness'] },
+  { id: 'atk3shp2', label: '攻3斬2', parts: ['attack', 'attack', 'attack'], bonuses: ['attack', 'attack', 'attack', 'sharpness', 'sharpness'] },
+  { id: 'ele4shp1', label: '属4斬1', parts: ['attack', 'attack', 'attack'], bonuses: ['element', 'element', 'element', 'element', 'sharpness'] },
+  { id: 'aff_bal',  label: '会心軸', parts: ['affinity', 'affinity', 'attack'], bonuses: ['attack', 'attack', 'affinity', 'affinity', 'sharpness'] },
+  { id: 'gunner',   label: '装填軸', parts: ['attack', 'attack', 'attack'], bonuses: ['attack', 'attack', 'attack', 'ammo', 'ammo'] }
 ];
 
 export function openArtianModal(ctx, editId = null) {
   const { store, data, toast } = ctx;
   const dialog = document.getElementById('artian-dialog');
   const existing = editId ? (store.pack.equipment.artianItems || []).find((a) => a.id === editId) : null;
+  const defaultWpn = store.pack.profile.favoriteWeapons?.[0] || store.pack.profile.primaryWeapon || 'great_sword';
 
   let draft = existing ? structuredClone(existing) : {
     id: `art_${Date.now().toString(36)}`,
     name: '',
-    weaponType: store.pack.profile.primaryWeapon || 'great_sword',
-    tier: 'gog',
+    weaponType: defaultWpn,
+    tier: 'r8',
     status: 'target',
-    element: 'dragon',
+    element: 'paralysis',
     parts: ['attack', 'attack', 'attack'],
-    bonuses: ['attack', 'attack', 'attack', 'sharpness', 'sharpness'],
+    bonuses: ['attack', 'attack', 'attack', 'attack', 'sharpness'],
     seriesSkillId: '',
     groupSkillId: '',
     memo: ''
@@ -62,16 +76,16 @@ export function openArtianModal(ctx, editId = null) {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <label>
-            <span class="ticket-label">武器種</span>
+            <span class="form-label">武器種</span>
             <select class="field-select" id="am-wpn">
               ${data.meta.weaponTypes.map((w) => `<option value="${w.id}" ${w.id === draft.weaponType ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
             </select>
           </label>
           <label>
-            <span class="ticket-label">ティア区分</span>
+            <span class="form-label">ティア区分</span>
             <select class="field-select" id="am-tier">
-              <option value="gog" ${draft.tier === 'gog' ? 'selected' : ''}>巨戟アーティア（TU4）</option>
               <option value="r8" ${draft.tier === 'r8' ? 'selected' : ''}>R8 アーティア</option>
+              <option value="gog" ${draft.tier === 'gog' ? 'selected' : ''}>巨戟アーティア（TU4）</option>
               <option value="r7" ${draft.tier === 'r7' ? 'selected' : ''}>R7 アーティア</option>
               <option value="r6" ${draft.tier === 'r6' ? 'selected' : ''}>R6 アーティア</option>
             </select>
@@ -79,14 +93,24 @@ export function openArtianModal(ctx, editId = null) {
         </div>
 
         <div>
-          <div class="ticket-label">属性</div>
-          <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;">
-            ${ELEMS.map((el) => `<button type="button" class="choice-btn" style="padding:0;" data-am="elem" data-val="${el.id}" aria-pressed="${draft.element === el.id}">${el.label}</button>`).join('')}
+          <span class="form-label">属性・状態異常</span>
+          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;">
+            ${ELEMS.map((el) => `<button type="button" class="choice-btn" style="padding:0;min-height:38px;font-size:12px;" data-am="elem" data-val="${el.id}" aria-pressed="${draft.element === el.id}">${el.label}</button>`).join('')}
           </div>
         </div>
 
         <div>
-          <div class="ticket-label tnum">生産パーツ（${draft.parts.length}/3）— タップで追加／枠タップで削除</div>
+          <span class="form-label">定番プリセット（1タップ入力）</span>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            ${PRESETS.map((pr) => `<button type="button" class="btn-outline btn-sm" style="min-height:32px;font-size:11px;padding:0 8px;" data-am="preset" data-val="${pr.id}">${pr.label}</button>`).join('')}
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
+            <span class="form-label tnum" style="margin:0;">生産パーツ（${draft.parts.length}/3）</span>
+            ${draft.parts.length ? '<button type="button" class="btn-outline btn-sm" style="min-height:26px;font-size:11px;padding:0 8px;" data-am="clear-parts">クリア</button>' : ''}
+          </div>
           <div style="display:flex;gap:6px;margin-bottom:6px;">
             ${[0, 1, 2].map((i) => draft.parts[i]
               ? `<button type="button" class="chip-state" style="flex:1;" data-am="rm-part" data-idx="${i}" data-state="owned">${esc(shortMap[draft.parts[i]] || draft.parts[i])} ×</button>`
@@ -94,12 +118,15 @@ export function openArtianModal(ctx, editId = null) {
             ).join('')}
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-            ${PART_OPTS.map((p) => `<button type="button" class="btn-outline" data-am="add-part" data-val="${p.id}">＋ ${p.label}</button>`).join('')}
+            ${PART_OPTS.map((p) => `<button type="button" class="btn-outline btn-sm" style="min-height:38px;" data-am="add-part" data-val="${p.id}" ${draft.parts.length >= 3 ? 'disabled' : ''}>＋ ${p.label}</button>`).join('')}
           </div>
         </div>
 
         <div>
-          <div class="ticket-label tnum">復元ボーナス（${draft.bonuses.length}/5）— タップで追加／枠タップで削除</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
+            <span class="form-label tnum" style="margin:0;">復元ボーナス（${draft.bonuses.length}/5）</span>
+            ${draft.bonuses.length ? '<button type="button" class="btn-outline btn-sm" style="min-height:26px;font-size:11px;padding:0 8px;" data-am="clear-bonuses">クリア</button>' : ''}
+          </div>
           <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:6px;">
             ${[0, 1, 2, 3, 4].map((i) => draft.bonuses[i]
               ? `<button type="button" class="chip-state" data-am="rm-bonus" data-idx="${i}" data-state="now">${esc(shortMap[draft.bonuses[i]] || draft.bonuses[i])}</button>`
@@ -107,21 +134,21 @@ export function openArtianModal(ctx, editId = null) {
             ).join('')}
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;">
-            ${BONUS_OPTS.map((b) => `<button type="button" class="btn-outline btn-sm" style="min-height:44px;" data-am="add-bonus" data-val="${b.id}">＋ ${b.label}</button>`).join('')}
+            ${BONUS_OPTS.map((b) => `<button type="button" class="btn-outline btn-sm" style="min-height:38px;" data-am="add-bonus" data-val="${b.id}" ${draft.bonuses.length >= 5 ? 'disabled' : ''}>＋ ${b.label}</button>`).join('')}
           </div>
         </div>
 
         ${draft.tier === 'gog' ? `
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <label>
-              <span class="ticket-label">巨戟シリーズスキル</span>
+              <span class="form-label">巨戟シリーズスキル</span>
               <select class="field-select" id="am-series">
                 <option value="">なし</option>
                 ${seriesSkills.map(([id, s]) => `<option value="${id}" ${id === draft.seriesSkillId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
               </select>
             </label>
             <label>
-              <span class="ticket-label">巨戟グループスキル</span>
+              <span class="form-label">巨戟グループスキル</span>
               <select class="field-select" id="am-group">
                 <option value="">なし</option>
                 ${groupSkills.map(([id, s]) => `<option value="${id}" ${id === draft.groupSkillId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
@@ -131,11 +158,11 @@ export function openArtianModal(ctx, editId = null) {
         ` : ''}
 
         <label>
-          <span class="ticket-label">個体名（空欄なら自動命名）</span>
-          <input type="text" class="field-input" id="am-name" value="${esc(draft.name)}" placeholder="例: 龍大剣（巨戟理論値）">
+          <span class="form-label">個体名（空欄なら自動命名）</span>
+          <input type="text" class="field-input" id="am-name" value="${esc(draft.name)}" placeholder="例: 麻痺太刀（攻4斬1）">
         </label>
         <label>
-          <span class="ticket-label">メモ（任意）</span>
+          <span class="form-label">メモ（任意）</span>
           <input type="text" class="field-input" id="am-memo" value="${esc(draft.memo || '')}" placeholder="例: テーブル残り3回確認済">
         </label>
 
@@ -178,6 +205,17 @@ export function openArtianModal(ctx, editId = null) {
     if (act === 'close') { dialog.close(); return; }
     if (act === 'status') { draft.status = btn.dataset.val; render(); return; }
     if (act === 'elem') { draft.element = btn.dataset.val; render(); return; }
+    if (act === 'preset') {
+      const pr = PRESETS.find((x) => x.id === btn.dataset.val);
+      if (pr) {
+        draft.parts = [...pr.parts];
+        draft.bonuses = [...pr.bonuses];
+        render();
+      }
+      return;
+    }
+    if (act === 'clear-parts') { draft.parts = []; render(); return; }
+    if (act === 'clear-bonuses') { draft.bonuses = []; render(); return; }
     if (act === 'add-part' && draft.parts.length < 3) { draft.parts.push(btn.dataset.val); render(); return; }
     if (act === 'rm-part') { draft.parts.splice(Number(btn.dataset.idx), 1); render(); return; }
     if (act === 'add-bonus' && draft.bonuses.length < 5) { draft.bonuses.push(btn.dataset.val); render(); return; }

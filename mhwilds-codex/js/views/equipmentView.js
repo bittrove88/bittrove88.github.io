@@ -10,6 +10,7 @@
 
 import { esc, ic, elemIcon, sharpnessBar, fmtSlots } from '../utils/dom.js';
 import { isStageUnlocked, getWeaponHuntSummary } from '../calculator.js';
+import { openArtianModal } from './artianModal.js?v=2.2.0';
 import {
   toggleOwnedItem,
   cycleWishlistItem,
@@ -26,6 +27,10 @@ const PARTS = [
 ];
 
 const BONUS_SHORT = { attack: '攻', affinity: '会', element: '属', sharpness: '斬', ammo: '弾' };
+const ARTIAN_ELEM_LABELS = {
+  fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍',
+  paralysis: '麻痺', blast: '爆破', poison: '毒', sleep: '睡眠', '': '無'
+};
 const ELEM_FILTERS = [
   ['all', '全属性'],
   ['fire', '火'],
@@ -642,39 +647,74 @@ export const equipmentView = {
       }
 
       // 5. ARTIAN / GOG ARTIAN
-      const items = pack.equipment.artianItems || [];
-      if (!items.length) {
+      const allArtian = pack.equipment.artianItems || [];
+      if (!allArtian.length) {
         return `
           <div class="empty-state">
             ${ic('ic-artian', 32, 'ic-glyph')}
-            <p>アーティア／巨戟アーティアの「目標（理想個体）」と「所持個体」をキーボード不要の5タップで記録・比較できます。</p>
+            <p>アーティア／巨戟アーティアの「目標（理想個体）」と「所持個体」を定番プリセット＆1タップで記録・比較できます。</p>
             <button type="button" class="btn-primary" data-eq="artian-new">＋ アーティア個体を追加</button>
           </div>
         `;
       }
 
-      const targets = items.filter((a) => a.status === 'target');
-      return `
-        <div style="padding:8px 0;display:flex;justify-content:flex-end;">
-          <button type="button" class="btn-primary" data-eq="artian-new">＋ アーティア個体を追加</button>
+      const targets = allArtian.filter((a) => a.status === 'target');
+      const ownedArtianCount = allArtian.filter((a) => a.status === 'owned').length;
+      const items = allArtian.filter((a) => {
+        if (ui.statusFilter === 'target' && a.status !== 'target') return false;
+        if (ui.statusFilter === 'owned' && a.status !== 'owned') return false;
+        if (ui.statusFilter === 'unowned' && a.status === 'owned') return false;
+        if (q) {
+          const wName = data.meta.weaponTypes.find((w) => w.id === a.weaponType)?.name || '';
+          const eLbl = ARTIAN_ELEM_LABELS[a.element || ''] || a.element || '';
+          const hay = `${a.name} ${wName} ${eLbl} ${a.tier} ${getSkillName(a.seriesSkillId || '')} ${getSkillName(a.groupSkillId || '')} ${a.memo || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const artBar = `
+        <div class="quick-row" style="justify-content:space-between;flex-wrap:wrap;">
+          <div class="quick-scroll">
+            <button type="button" class="quick-chip" data-eq="quick-status" data-val="all" aria-pressed="${ui.statusFilter === 'all'}">すべて (${allArtian.length})</button>
+            <button type="button" class="quick-chip" data-eq="quick-status" data-val="target" aria-pressed="${ui.statusFilter === 'target'}">★ 目標 (${targets.length})</button>
+            <button type="button" class="quick-chip" data-eq="quick-status" data-val="owned" aria-pressed="${ui.statusFilter === 'owned'}">✓ 所持 (${ownedArtianCount})</button>
+          </div>
+          <button type="button" class="btn-primary btn-sm" data-eq="artian-new">＋ 個体を追加</button>
         </div>
+      `;
+
+      if (!items.length) {
+        return `${artBar}<div class="empty-state"><p>条件に一致するアーティア個体がありません。</p></div>`;
+      }
+
+      return `
+        ${artBar}
         <div class="list-stack">
           ${items.map((a) => {
             const ref = a.status === 'owned' ? targets.find((t) => t.weaponType === a.weaponType && t.element === a.element) : null;
             const summary = Object.entries((a.bonuses || []).reduce((acc, b) => { acc[b] = (acc[b] || 0) + 1; return acc; }, {}))
               .map(([k, v]) => `${BONUS_SHORT[k] || k}×${v}`).join(' ');
+            const isBasicElem = ['fire', 'water', 'thunder', 'ice', 'dragon'].includes(a.element);
+            const elemBadge = isBasicElem
+              ? elemIcon(a.element, 14)
+              : `<span class="pill">${esc(ARTIAN_ELEM_LABELS[a.element || ''] || a.element || '無')}</span>`;
             return `
               <div class="list-row">
                 <div class="artian-row">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                    <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                    <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;flex-wrap:wrap;">
                       ${ic(`ic-wpn-${a.weaponType}`, 18, 'ic-glyph')}
-                      ${a.element ? elemIcon(a.element, 14) : ''}
+                      ${elemBadge}
                       <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(a.name)}</strong>
-                      <span class="pill ${a.status === 'owned' ? 'pill-owned' : ''}">${a.status === 'owned' ? '✓ 所持' : '★ 目標'}</span>
                       <span class="pill">${a.tier === 'gog' ? '巨戟' : a.tier.toUpperCase()}</span>
                     </div>
-                    <button type="button" class="btn-outline btn-sm" data-eq="artian-edit" data-id="${esc(a.id)}">編集</button>
+                    <div style="display:flex;gap:4px;flex-shrink:0;">
+                      <button type="button" class="chip-state" style="min-height:32px;padding:0 8px;font-size:11px;white-space:nowrap;" data-eq="artian-toggle-status" data-id="${esc(a.id)}" data-state="${a.status === 'owned' ? 'owned' : 'now'}">
+                        ${a.status === 'owned' ? '✓ 所持' : '★ 目標'}
+                      </button>
+                      <button type="button" class="btn-outline btn-sm" style="min-height:32px;" data-eq="artian-edit" data-id="${esc(a.id)}">編集</button>
+                    </div>
                   </div>
                   <div class="artian-chunks tnum">
                     <span class="muted" style="font-size:11px;">生産</span>
@@ -1008,8 +1048,22 @@ export const equipmentView = {
         });
         return;
       }
+      if (act === 'artian-toggle-status') {
+        const id = btn.dataset.id;
+        const prev = structuredClone(store.state);
+        let nextLabel = '';
+        store.mutate((_, p) => {
+          const item = (p.equipment.artianItems || []).find((x) => x.id === id);
+          if (!item) return;
+          item.status = item.status === 'owned' ? 'target' : 'owned';
+          nextLabel = `${item.name} を${item.status === 'owned' ? '✓ 所持' : '★ 目標'}に変更しました`;
+        });
+        if (nextLabel) {
+          ctx.toast.showUndo(nextLabel, { onUndo: () => store.restoreSnapshot(prev) });
+        }
+        return;
+      }
       if (act === 'artian-new' || act === 'artian-edit') {
-        const { openArtianModal } = await import('./artianModal.js?v=2.1.0');
         openArtianModal(ctx, act === 'artian-edit' ? btn.dataset.id : null);
       }
     }, { signal });
